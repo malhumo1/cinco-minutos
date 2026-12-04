@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinco Minutos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#176B58">
+<meta name="description" content="Cinco minutos cada mañana de cálculo mental, oído en inglés y memoria.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Cinco Minutos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Paleta: verde agua profundo (acción) y ámbar (tiempo). Layout: una columna móvil, cabecera + escenario + teclado. */
+:root{
+  --bg:#EFF3F0; --surface:#FFFFFF; --surface2:#E2EAE6; --ink:#14231E; --muted:#58695F;
+  --accent:#176B58; --on-accent:#FFFFFF; --sun:#C98A00; --good:#1F8449; --bad:#C0392E; --line:#D0DBD5;
+  --display:'Bricolage Grotesque',ui-rounded,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1613; --surface:#16211D; --surface2:#203029; --ink:#E7F0EC; --muted:#8FA39A;
+    --accent:#4FD1AE; --on-accent:#06251D; --sun:#F2C14E; --good:#56D08A; --bad:#FF7B70; --line:#2A3A34;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1613; --surface:#16211D; --surface2:#203029; --ink:#E7F0EC; --muted:#8FA39A;
+  --accent:#4FD1AE; --on-accent:#06251D; --sun:#F2C14E; --good:#56D08A; --bad:#FF7B70; --line:#2A3A34;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+#screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pad{padding:16px 18px 24px;display:flex;flex-direction:column;gap:16px}
+nav#tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding-bottom:env(safe-area-inset-bottom)}
+nav#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:12px;font-weight:600;color:var(--muted)}
+nav#tabs button[aria-current="page"]{color:var(--accent)}
+nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hide{display:none!important}
+
+/* tarjetas y texto */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.row{display:flex;gap:12px;align-items:center}
+.row.sp{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;font-weight:700;background:var(--surface2);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.big{min-height:62px;font-size:20px;width:100%;font-family:var(--display)}
+.btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+.tag.sun{background:color-mix(in srgb,var(--sun) 22%,transparent);color:var(--sun)}
+.tag.ok{background:color-mix(in srgb,var(--good) 20%,transparent);color:var(--good)}
+
+/* Registro */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.calhead h2{font-size:21px;text-transform:capitalize;text-align:center;flex:1}
+.calhead button{width:44px;height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:20px;color:var(--ink)}
+.calhead button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal .wd{font-size:12px;color:var(--muted);font-weight:600;padding:2px 0}
+.cal button,.cal i{aspect-ratio:1;border-radius:12px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;font-style:normal}
+.cal button{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.cal button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.cal button.today{outline:2px solid var(--sun);outline-offset:1px}
+.cal button.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.cal button.fut{opacity:.35}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--surface2);color:var(--muted)}
+.badge.live{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.logrec{padding:10px 0;border-top:1px solid var(--line)}
+.logrec details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:4px}
+.logrec details div{font-size:13px;color:var(--muted);padding:2px 0}
+.tr-up{color:var(--good)} .tr-down{color:var(--bad)}
+
+/* Hoy */
+.hello h1{font-size:34px;font-weight:700;line-height:1.05}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-family:var(--display);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted);line-height:1.25;display:block}
+.plan{display:flex;flex-direction:column;gap:0;padding:6px 16px}
+.plan .it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.plan .it:last-child{border-bottom:0}
+.plan .t{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;min-width:44px;color:var(--sun)}
+.week{display:flex;gap:6px}
+.week i{flex:1;text-align:center;font-style:normal;font-size:12px;color:var(--muted)}
+.week i b{display:block;height:28px;border-radius:8px;margin-top:4px;background:var(--surface2)}
+.week i.on b{background:var(--accent)}
+.week i.today b{outline:2px solid var(--sun);outline-offset:1px}
+
+/* Sesión */
+.shead{display:flex;align-items:center;gap:10px;padding:8px 14px 6px}
+.shead .x{width:40px;height:40px;border-radius:12px;background:var(--surface2);font-size:18px;line-height:1}
+.shead .blk{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead .badge{font-size:12px;font-weight:700;color:var(--on-accent);background:var(--accent);padding:2px 8px;border-radius:999px}
+.clock{font-family:var(--display);font-weight:700;font-size:26px;font-variant-numeric:tabular-nums;color:var(--sun);min-width:60px;text-align:right}
+.bar{height:5px;background:var(--surface2);margin:0 14px;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .25s linear}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;transition:background-color .15s}
+#stage.ok{background:color-mix(in srgb,var(--good) 14%,transparent)}
+#stage.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.qwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 18px;text-align:center}
+.qsub{font-size:14px;font-weight:600;color:var(--muted)}
+.q{font-family:var(--display);font-weight:700;font-size:56px;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.q.long{font-size:26px;line-height:1.25;letter-spacing:0;max-width:22em}
+.ans{font-family:var(--display);font-weight:700;font-size:46px;min-height:58px;min-width:140px;padding:0 18px;border-bottom:3px solid var(--accent);font-variant-numeric:tabular-nums}
+.fb{min-height:48px;font-size:17px;font-weight:600}
+.fb b{font-family:var(--display);font-size:22px}
+.fb.good{color:var(--good)} .fb.bad{color:var(--bad)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 14px calc(12px + env(safe-area-inset-bottom))}
+.keypad button{height:clamp(50px,8.4vh,66px);border-radius:14px;background:var(--surface);border:1px solid var(--line);font-family:var(--display);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.keypad button:active{background:var(--surface2)}
+.keypad button.k-ok{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px calc(16px + env(safe-area-inset-bottom))}
+.opts button{min-height:72px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);font-family:var(--display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.opts button.right{background:color-mix(in srgb,var(--good) 25%,var(--surface));border-color:var(--good)}
+.opts button.wrong{background:color-mix(in srgb,var(--bad) 22%,var(--surface));border-color:var(--bad)}
+.skip{align-self:center;margin:0 0 6px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--muted)}
+.intro{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px;text-align:left}
+.intro h2{font-size:30px}
+.intro .why{font-size:15px;color:var(--muted)}
+.slots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:22em}
+.slots span{width:34px;height:46px;border-bottom:3px solid var(--line);font-family:var(--display);font-size:30px;font-weight:700;display:flex;align-items:flex-end;justify-content:center}
+.slots span.f{border-color:var(--accent)}
+.bigdigit,.bigletter{font-family:var(--display);font-weight:700;font-size:130px;line-height:1;min-height:140px;font-variant-numeric:tabular-nums}
+.bigletter.hit{color:var(--good)} .bigletter.fa{color:var(--bad)}
+.grid{display:grid;gap:10px;width:min(78vw,320px);aspect-ratio:1}
+.grid button{border-radius:14px;background:var(--surface);border:1.5px solid var(--line);transition:background-color .1s}
+.grid button.lit{background:var(--sun);border-color:var(--sun)}
+.grid button.hit{background:var(--good);border-color:var(--good)}
+.grid button.miss{background:var(--bad);border-color:var(--bad)}
+.nbbtn{margin:8px 14px calc(16px + env(safe-area-inset-bottom));min-height:84px;border-radius:18px;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-size:28px;font-weight:700}
+.nbbtn:active{filter:brightness(.9)}
+.flash{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+
+/* tarjetas de repaso */
+.fc{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:12px 20px;text-align:center}
+.fc .front{font-family:var(--display);font-weight:700;font-size:44px;line-height:1.1;overflow-wrap:anywhere}
+.fc .back{font-size:24px;font-weight:600;line-height:1.3}
+.fc .extra{font-size:17px;color:var(--muted)}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 14px calc(14px + env(safe-area-inset-bottom))}
+.grades button{border-radius:14px;padding:10px 2px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:2px;align-items:center}
+.grades button small{font-size:12px;font-weight:600;color:var(--muted)}
+.grades button.g0{border-color:var(--bad)} .grades button.g3{border-color:var(--good)}
+.showbtn{margin:8px 14px calc(16px + env(safe-area-inset-bottom));min-height:62px;border-radius:16px;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-size:20px;font-weight:700}
+
+/* progreso y ajustes */
+.lv{display:flex;flex-direction:column;gap:10px}
+.lvrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.lvrow .nm{font-weight:600}
+.lvbar{grid-column:1;height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.lvbar i{display:block;height:100%;background:var(--accent)}
+.lvrow svg{grid-column:2;grid-row:1/3}
+.spark{stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spark-dot{fill:var(--sun)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-weight:600;font-size:15px}
+input[type=text],input[type=time],select,textarea{width:100%;font:inherit;font-size:17px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.switch input{width:24px;height:24px;accent-color:var(--accent)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:42px;height:42px;border-radius:12px;background:var(--surface2);font-size:22px;font-weight:700}
+.stepper b{min-width:28px;text-align:center;font-family:var(--display);font-size:22px}
+details.card summary{font-weight:700;cursor:pointer}
+details.card ul{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.modalbg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.modal{width:100%;max-width:560px;max-height:88%;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.modal h2{font-size:24px}
+.modal .acts{display:flex;gap:10px;flex-wrap:wrap}
+.modal .acts .btn{flex:1}
+.mc{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.warn{background:color-mix(in srgb,var(--sun) 18%,transparent);border:1px solid var(--sun);border-radius:12px;padding:10px 12px;font-size:14px}
+
+.spk{display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 22px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-size:17px}
+.spk svg{width:30px;height:30px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spk.on{border-color:var(--accent)}
+.spk.on svg{animation:pulse .9s infinite alternate}
+.spk:disabled{opacity:.55}
+@keyframes pulse{from{opacity:.35}to{opacity:1}}
+.kbd{display:flex;flex-direction:column;gap:6px;padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+.kbd .kr{display:flex;gap:5px;justify-content:center}
+.kbd button{flex:1;max-width:46px;height:clamp(40px,6.2vh,52px);border-radius:9px;background:var(--surface);border:1px solid var(--line);font-size:19px;font-weight:600}
+.kbd button:active{background:var(--surface2)}
+.kbd button.wide{max-width:none;flex:4;font-size:15px}
+.kbd button.wide2{max-width:none;flex:1.7}
+.kbd button.k-ok{max-width:none;flex:2;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.opts.txt button{font-family:var(--body);font-size:18px;font-weight:600;min-height:68px;padding:8px 10px;line-height:1.2}
+.ans.txt{font-size:34px;min-width:200px;text-align:center;overflow-wrap:anywhere}
+.ans.txt.sm{font-size:22px;line-height:1.25;min-height:58px}
+.tomorrow{font-size:13px;font-weight:700;margin-top:2px}
+.tomorrow.up{color:var(--sun)} .tomorrow.down{color:var(--muted)} .tomorrow.same{color:var(--accent)}
+.shead .x svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
+.intro .card{padding:12px 14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-height:640px){.q{font-size:44px}.bigdigit,.bigletter{font-size:96px;min-height:104px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="screen" aria-live="polite"></main>
+  <nav id="tabs" aria-label="Secciones">
+    <button data-a="tab" data-v="home" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoy</button>
+    <button data-a="tab" data-v="log"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Registro</button>
+    <button data-a="tab" data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>
+    <button data-a="tab" data-v="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
+  </nav>
+</div>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   Cinco Minutos v2 · cálculo, oído en inglés y memoria
+   Dificultad: cada habilidad tiene una nota continua (1 = lo más fácil).
+   Al acabar cada bloque la nota sube, se mantiene o baja según aciertos y velocidad.
+   ============================================================ */
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[ri(0, a.length - 1)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fnum = n => n.toLocaleString('es-ES');
+const dayNum = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const today = () => dayNum(new Date());
+const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const norm = s => String(s).toLowerCase().trim().replace(/\s+/g, ' ');
+const TOTAL = 300; // segundos de entrenamiento activo por sesión
+
+/* ---------- Habilidades (cada una con su nota de dificultad) ---------- */
+// max = nivel máximo; t = [base, por nivel] en ms: tiempo "de referencia" para puntuar la velocidad
+const SK = {
+  addsub:   {grp:'calc',   name:'Sumas y restas',               max:8,  t:[3500, 1300]},
+  muldiv:   {grp:'calc',   name:'Multiplicar y dividir',        max:9,  t:[3000, 1600]},
+  percent:  {grp:'calc',   name:'Porcentajes y reglas de tres', max:10, t:[6000, 1500]},
+  chain:    {grp:'calc',   name:'Cadenas y estimación',         max:8,  t:[6000, 1500]},
+  series:   {grp:'calc',   name:'Series y lógica',              max:8,  t:[7000, 1500]},
+  hear:     {grp:'ing',    name:'Significado (en castellano)',  max:8,  t:[6000, 300], inc:0.7},
+  dictado:  {grp:'ing',    name:'Dictado en inglés',            max:8,  t:[10000, 800], inc:0.7},
+  numbers:  {grp:'num',    name:'Números en inglés',            max:6,  t:[4000, 700]},
+  earcalc:  {grp:'num',    name:'Cálculo al oído',              max:9,  t:[6000, 1200]},
+  vocab:    {grp:'cards',  name:'Vocabulario (tarjetas)',       max:5},
+  digits:   {grp:'mem',    name:'Dígitos',                      max:10},
+  digitsear:{grp:'mem',    name:'Dígitos al oído',              max:9},
+  spatial:  {grp:'mem',    name:'Memoria espacial',             max:7},
+  nback:    {grp:'mem',    name:'N-back',                       max:7}
+};
+const GRP = {calc:'Cálculo', ing:'Inglés al oído', num:'Números al oído', cards:'Tarjetas', mem:'Memoria'};
+const PACE = {soft:0.7, normal:1, fast:1.5};
+const CALCS = ['addsub', 'muldiv', 'percent', 'chain', 'series'], LISTENS = ['hear', 'dictado', 'numbers', 'earcalc'];
+/* Los ejercicios de oído se reparten en tres bloques; cada día entran los dos que llevan más tiempo sin hacerse. */
+const LBLK = {
+  hear:   {name:'Inglés · Significado', pool:['hear'], what:'Oyes una palabra o una frase en inglés y escribes en castellano qué significa. Al principio son palabras muy básicas, con pista y todas las repeticiones que quieras.', why:'Mientras escribes, el reloj se detiene. Las tildes y las mayúsculas no cuentan. En las frases basta con las ideas principales.'},
+  dictado:{name:'Inglés · Dictado', pool:['dictado'], what:'Oyes una palabra o una frase en inglés y la escribes tal cual. Al principio son palabras cortas, con el número de letras y un fallo de letra se perdona.', why:'Mientras escribes, el reloj se detiene. Las tildes y las mayúsculas no cuentan. Con el nivel llegan las frases.'},
+  nums:   {name:'Números y cálculo al oído', pool:['numbers', 'earcalc'], what:'Oyes números u operaciones dichas en inglés y escribes la cifra o el resultado.', why:'Mezcla escuchar y calcular. Con el nivel hablan más rápido y hay menos repeticiones.'}
+};
+const lastOf = id => id === 'nums' ? Math.max(S.last.numbers, S.last.earcalc) : S.last[id];
+
+/* ---------- Vocabulario de inglés (nivel 1 = A1 … 5 = C1) ---------- */
+const EN = [];
+function addEN(lvl, arr) { arr.forEach(a => EN.push({en:a[0], es:a[1], lvl})); }
+addEN(1, [['house','casa'],['water','agua'],['bread','pan'],['book','libro'],['friend','amigo'],['family','familia'],['school','escuela'],['work','trabajo'],['food','comida'],['car','coche'],['day','día'],['night','noche'],['week','semana'],['year','año'],['man','hombre'],['woman','mujer'],['child','niño'],['dog','perro'],['cat','gato'],['red','rojo'],['blue','azul'],['green','verde'],['big','grande'],['small','pequeño'],['hot','caliente'],['cold','frío'],['happy','feliz'],['good','bueno'],['bad','malo'],['new','nuevo'],['old','viejo'],['eat','comer'],['drink','beber'],['sleep','dormir'],['walk','caminar'],['run','correr'],['read','leer'],['write','escribir'],['open','abrir'],['close','cerrar'],['tree','árbol'],['sun','sol'],['moon','luna'],['city','ciudad'],['street','calle'],['table','mesa'],['door','puerta'],['window','ventana']]);
+addEN(2, [['buy','comprar'],['sell','vender'],['cheap','barato'],['expensive','caro'],['travel','viajar'],['weather','tiempo (clima)'],['cloudy','nublado'],['ticket','billete, entrada'],['luggage','equipaje'],['kitchen','cocina'],['bedroom','dormitorio'],['neighbour','vecino'],['holiday','vacaciones'],['meeting','reunión'],['appointment','cita (médica, etc.)'],['invite','invitar'],['enjoy','disfrutar'],['forget','olvidar'],['remember','recordar'],['lose','perder'],['win','ganar'],['wait','esperar'],['choose','elegir'],['wake up','despertarse'],['get up','levantarse'],['go out','salir'],['come back','volver'],['look for','buscar'],['turn on','encender'],['turn off','apagar'],['pick up','recoger'],['put on','ponerse (ropa)'],['take off','quitarse (ropa); despegar'],['fall','caer'],['shout','gritar'],['whisper','susurrar'],['borrow','pedir prestado'],['lend','prestar'],['early','temprano'],['late','tarde'],['difficult','difícil'],['easy','fácil'],['strong','fuerte'],['weak','débil'],['tired','cansado'],['hungry','hambriento'],['thirsty','sediento'],['dangerous','peligroso'],['safe','seguro'],['fire','fuego']]);
+addEN(3, [['find out','descubrir, enterarse'],['give up','rendirse'],['look forward to','tener ganas de'],['run out of','quedarse sin'],['end up','acabar (en/haciendo)'],['catch up','ponerse al día'],['take care of','cuidar de'],['deal with','tratar con, ocuparse de'],['take part in','participar en'],['make sure','asegurarse'],['reach','alcanzar, llegar a'],['improve','mejorar'],['increase','aumentar'],['decrease','disminuir'],['avoid','evitar'],['suggest','sugerir'],['promise','prometer'],['refuse','negarse, rechazar'],['receive','recibir'],['achieve','lograr'],['habit','hábito'],['challenge','desafío, reto'],['strength','fuerza'],['flexibility','flexibilidad'],['firefighter','bombero'],['rescue','rescate; rescatar'],['smoke','humo'],['ladder','escalera de mano'],['hose','manguera'],['shift','turno (de trabajo)'],['trapped','atrapado'],['burn','quemar(se)'],['steady','constante, estable'],['benefit','beneficio'],['although','aunque'],['however','sin embargo']]);
+addEN(4, [['carry out','llevar a cabo'],['come up with','idear, proponer'],['turn down','rechazar (oferta)'],['set up','establecer, montar'],['figure out','averiguar, entender'],['put off','posponer'],['bring up','mencionar; criar'],['break down','averiarse; desglosar'],['cut down on','reducir (consumo)'],['work out','resolver; hacer ejercicio'],['call off','cancelar'],['look into','investigar'],['point out','señalar'],['rely on','depender de, confiar en'],['cope with','afrontar'],['take on','asumir, aceptar'],['go through','atravesar, pasar por'],['get over','superar (algo)'],['reliable','fiable'],['reluctant','reacio'],['thorough','minucioso'],['overwhelmed','abrumado'],['scarce','escaso'],['abundant','abundante'],['assess','evaluar'],['gather','reunir, recopilar'],['stamina','aguante'],['endurance','resistencia (fondo)'],['sprain','esguince'],['bruise','moretón'],['soreness','agujetas'],['fire engine','autobomba'],['wildfire','incendio forestal'],['blaze','llamarada, incendio'],['extinguish','extinguir'],['tough','duro, resistente'],['awareness','conciencia'],['workload','carga de trabajo'],['landscape','paisaje'],['tend to','tender a'],['owe','deber (dinero, favor)'],['boost','impulso; impulsar']]);
+addEN(5, [['enhance','mejorar, potenciar'],['hinder','obstaculizar'],['nevertheless','sin embargo'],['whereas','mientras que'],['drawback','inconveniente'],['outcome','resultado'],['threshold','umbral'],['crave','ansiar'],['mindset','mentalidad'],['fulfilling','gratificante'],['mindful','consciente, atento'],['resilient','resiliente'],['sharp','agudo, nítido'],['relentless','implacable'],['plausible','verosímil'],['elaborate','elaborar; detallado'],['scrutiny','escrutinio'],['reluctance','reticencia'],['feasible','factible'],['pitfall','escollo, trampa'],['undermine','socavar'],['foster','fomentar'],['ambiguous','ambiguo'],['overcome','superar, vencer'],['sustain','mantener, sostener'],['trigger','desencadenar'],['accountable','responsable (ante alguien)'],['cumbersome','engorroso'],['hazard','peligro, riesgo'],['evacuate','evacuar']]);
+const DECK_NAME = {en:'Inglés', my:'Mías'};
+
+/* ---------- Frases para oído (nivel 3 a 7). keys = grupos de ideas que debe contener la traducción ---------- */
+const SENT = [];
+function addS(lvl, arr) { arr.forEach(a => SENT.push({lvl, en:a[0], es:a[1], keys:a[2]})); }
+addS(2, [
+ ['I like coffee', 'Me gusta el café', [['gusta','encanta','gustan'],['cafe']]],
+ ['She is my sister', 'Ella es mi hermana', [['hermana'],['ella']]],
+ ['Where is the bathroom', '¿Dónde está el baño?', [['donde'],['bano','aseo','servicio','lavabo']]],
+ ['I have two brothers', 'Tengo dos hermanos', [['tengo'],['dos','2'],['hermanos']]],
+ ['The dog is very big', 'El perro es muy grande', [['perro'],['grande']]],
+ ['Open the door please', 'Abre la puerta, por favor', [['abre','abra','abrir'],['puerta']]],
+ ['My car is new', 'Mi coche es nuevo', [['coche','auto','carro'],['nuevo']]],
+ ['It is cold today', 'Hoy hace frío', [['hoy'],['frio']]],
+ ['He drinks water every day', 'Bebe agua todos los días', [['bebe','toma'],['agua'],['dia','dias']]],
+ ['The book is on the table', 'El libro está sobre la mesa', [['libro'],['mesa']]],
+ ['I am very tired today', 'Hoy estoy muy cansado', [['hoy'],['cansad']]],
+ ['We eat lunch at two', 'Comemos a las dos', [['comemos','almorzamos'],['dos','2']]]
+]);
+addS(3, [
+ ['I would like a glass of water', 'Quisiera un vaso de agua', [['quisiera','me gustaria','quiero','quisiese'],['vaso'],['agua']]],
+ ['Where is the train station', '¿Dónde está la estación de tren?', [['donde'],['estacion'],['tren']]],
+ ['She works in a hospital', 'Ella trabaja en un hospital', [['trabaja'],['hospital']]],
+ ['We are late for the meeting', 'Llegamos tarde a la reunión', [['tarde'],['reunion']]],
+ ['He lost his keys yesterday', 'Ayer perdió sus llaves', [['perdio','extravio'],['llaves'],['ayer']]],
+ ['The shop closes at nine', 'La tienda cierra a las nueve', [['tienda'],['cierra'],['nueve','9']]],
+ ['My brother is very tall', 'Mi hermano es muy alto', [['hermano'],['alto']]],
+ ['Please turn off the light', 'Por favor, apaga la luz', [['apaga','apague','apagar'],['luz']]],
+ ['They are waiting for the bus', 'Están esperando el autobús', [['esperando','esperan'],['autobus','bus']]],
+ ['I do not like cold coffee', 'No me gusta el café frío', [['no'],['gusta'],['cafe'],['frio']]]
+]);
+addS(4, [
+ ['I usually wake up at seven', 'Normalmente me despierto a las siete', [['normalmente','suelo','generalmente','habitualmente','usualmente'],['despierto','levanto'],['siete','7']]],
+ ['Could you help me find my luggage', '¿Podrías ayudarme a encontrar mi equipaje?', [['ayudar','ayudarme','ayudas','ayuda'],['encontrar','buscar'],['equipaje','maletas']]],
+ ['She has been learning English for two years', 'Lleva dos años aprendiendo inglés', [['dos','2'],['anos'],['ingles'],['aprendiendo','estudiando','aprende']]],
+ ['The weather is going to change tomorrow', 'El tiempo va a cambiar mañana', [['tiempo','clima'],['cambiar','cambia'],['manana']]],
+ ['We need to buy some bread and milk', 'Tenemos que comprar pan y leche', [['comprar'],['pan'],['leche']]],
+ ['He gave up smoking last year', 'Dejó de fumar el año pasado', [['dejo','abandono'],['fumar'],['pasado']]],
+ ['Do you know how to get to the airport', '¿Sabes cómo llegar al aeropuerto?', [['sabes','sabe','conoces'],['llegar','ir'],['aeropuerto']]],
+ ['I am looking forward to the holidays', 'Tengo ganas de que lleguen las vacaciones', [['ganas','espero','ilusion','ansio'],['vacaciones']]]
+]);
+addS(5, [
+ ['If it rains tomorrow we will stay at home', 'Si llueve mañana nos quedaremos en casa', [['llueve','lluvia','llover'],['manana'],['quedaremos','quedamos','quedarnos','quedar'],['casa']]],
+ ['The firefighters arrived before the fire spread', 'Los bomberos llegaron antes de que el fuego se extendiera', [['bomberos'],['llegaron'],['antes'],['fuego','incendio'],['extendiera','propagara','extendio','propago','extender','propagar']]],
+ ['She told me that she had already finished the report', 'Me dijo que ya había terminado el informe', [['dijo'],['ya'],['terminado','acabado','finalizado'],['informe']]],
+ ['I would have called you if I had known', 'Te habría llamado si lo hubiera sabido', [['habria llamado','hubiera llamado','llamaria','llamado'],['sabido','sabia','supiera','hubiera sabido']]],
+ ['Nobody knew why the machine had stopped working', 'Nadie sabía por qué la máquina había dejado de funcionar', [['nadie'],['maquina'],['funcionar','funcionando'],['por que','porque']]],
+ ['We have to finish this project by the end of the week', 'Tenemos que terminar este proyecto antes de que acabe la semana', [['terminar','acabar','finalizar'],['proyecto'],['semana'],['final','fin','acabe','antes']]],
+ ['He is much stronger than he was last summer', 'Está mucho más fuerte que el verano pasado', [['fuerte'],['verano'],['mas']]]
+]);
+addS(6, [
+ ['Despite the heavy traffic we managed to arrive on time', 'A pesar del tráfico intenso conseguimos llegar a tiempo', [['pesar'],['trafico'],['conseguimos','logramos','pudimos'],['tiempo']]],
+ ['The more you practise the easier it becomes', 'Cuanto más practicas, más fácil resulta', [['practicas','practica','entrenas','ensayas'],['facil','sencillo']]],
+ ['They postponed the meeting because the manager was ill', 'Aplazaron la reunión porque el director estaba enfermo', [['aplazaron','pospusieron','retrasaron','posponer'],['reunion'],['director','jefe','gerente'],['enfermo']]],
+ ['I am not used to waking up so early', 'No estoy acostumbrado a despertarme tan temprano', [['acostumbrado'],['temprano'],['despertarme','levantarme','despertar','levantar']]],
+ ['She suggested that we should leave before it got dark', 'Sugirió que nos fuéramos antes de que oscureciera', [['sugirio','propuso','sugiere','aconsejo'],['antes'],['oscur','anochec']]]
+]);
+addS(7, [
+ ['Although the exam was difficult most of the students passed it', 'Aunque el examen fue difícil, la mayoría de los estudiantes lo aprobó', [['aunque'],['examen'],['dificil'],['mayoria'],['aprob']]],
+ ['He would never have found the way without the help of his neighbour', 'Nunca habría encontrado el camino sin la ayuda de su vecino', [['nunca'],['encontrado','encontrar','hallado'],['camino'],['ayuda'],['vecino']]],
+ ['The firefighter who rescued the child was awarded a medal', 'El bombero que rescató al niño recibió una medalla', [['bombero'],['rescat','salv'],['nino','nina','menor'],['medalla']]],
+ ['It is essential that everyone follows the safety instructions carefully', 'Es esencial que todos sigan las instrucciones de seguridad con cuidado', [['esencial','fundamental','imprescindible','importante'],['todos'],['instrucciones'],['seguridad']]],
+ ['Having finished the training she felt exhausted but proud', 'Tras terminar el entrenamiento se sintió agotada pero orgullosa', [['entrenamiento'],['agotad','exhaust','cansad'],['orgullos']]],
+ ['Unless we act now the situation will get worse', 'A menos que actuemos ya, la situación empeorará', [['menos que','salvo que','si no'],['actu'],['situacion'],['empeor']]]
+]);
+const EXTRA = {car:['auto','automóvil','carro'], house:['hogar','vivienda'], child:['niña','hijo','hija','crío','chico'], man:['señor','varón'], woman:['señora','dama'], friend:['amiga','colega'], big:['gran'], small:['chico','menudo'], happy:['contento','alegre','dichoso'], good:['buen'], bad:['mal'], hot:['cálido','calor'], food:['alimento','alimentos'], work:['empleo','trabajar'], cheap:['económico'], expensive:['costoso'], weather:['clima'], ticket:['boleto','pasaje'], luggage:['maletas'], holiday:['fiesta','festivo'], meeting:['junta','encuentro'], appointment:['cita'], choose:['escoger'], lose:['extraviar'], close:['cerca','cerrar'], win:['vencer'], early:['pronto'], difficult:['complicado','duro'], easy:['sencillo'], strong:['robusto'], weak:['flojo'], tired:['agotado','fatigado'], dangerous:['arriesgado'], safe:['a salvo'], fire:['incendio','lumbre'], 'give up':['abandonar','darse por vencido'], 'turn on':['prender'], rescue:['rescatar','salvamento','salvar'], hazard:['riesgo','peligro'], smoke:['humo'], shift:['turno'], window:['ventana'], street:['vía'], sleep:['descansar'],  open:['abrir'], walk:['andar'], drink:['tomar'], eat:['alimentarse'], buy:['adquirir'], reach:['alcanzar','llegar'], improve:['mejorar'], avoid:['evitar'], refuse:['rehusar','negar'], burn:['arder','quemar'], trapped:['atrapada','atascado'], steady:['estable','firme'], however:['no obstante','pero'], although:['si bien'], outcome:['resultado'], threshold:['límite']};
+
+/* Palabras que suenan igual: se aceptan las dos lecturas (week/weak, red/read…) */
+const HOMO = [['week','weak'], ['red','read'], ['close','close']];
+const HOMO_SET = new Set(HOMO.flat());
+EN.forEach(c => { c.easy = c.lvl === 1 && c.en.length <= 5 && !HOMO_SET.has(c.en); });
+const homoPartners = c => { const g = HOMO.find(x => x.includes(c.en)); return g ? EN.filter(x => g.includes(x.en) && x.en !== c.en) : []; };
+
+/* ---------- Corrección de respuestas escritas ---------- */
+const stripAcc = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const normEs = x => stripAcc(String(x).toLowerCase()).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const normEn = x => String(x).toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+const stripArt = x => x.replace(/^(el|la|los|las|un|una|unos|unas) /, '');
+function acceptedES(c) {
+  const base = c.es.replace(/\([^)]*\)/g, ' ').split(/[;,\/]/).map(x => stripArt(normEs(x))).filter(Boolean);
+  return [...new Set(base.concat((EXTRA[c.en] || []).map(x => stripArt(normEs(x)))))];
+}
+function matchEs(typed, alts) {
+  const t = stripArt(normEs(typed)); if (!t) return false;
+  return alts.some(a => t === a || (a.endsWith('o') && t === a.slice(0, -1) + 'a') || (a.endsWith('a') && t === a.slice(0, -1) + 'o'));
+}
+function checkKeys(typed, keys) {
+  const t = ' ' + normEs(typed) + ' ', hit = keys.filter(g => g.some(a => t.includes(a))).length;
+  return hit >= Math.min(keys.length, Math.max(2, Math.ceil(keys.length * 0.66)));
+}
+function lev(a, b) {
+  let p = Array.from({length:b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[b.length];
+}
+
+/* ---------- Estado y almacenamiento ---------- */
+const KEY = 'cincoMinutos.v2', OLDKEY = 'cincoMinutos.v1';
+let storageOk = true, S = null;
+function fresh() {
+  const skill = {}, hist = {}, last = {};
+  for (const k in SK) { skill[k] = 1; hist[k] = []; last[k] = 0; }
+  return {v:2, settings:{newPerDay:5, decks:{en:true, my:true}, dir:'fwd', remind:'07:30', accent:'auto', pace:'normal'},
+    skill, hist, last, cards:{}, myCards:[], newToday:{day:0, n:0}, sessions:[], months:{}, seenIntro:{}};
+}
+function fill(def, o) {
+  if (o === undefined || o === null) return def;
+  if (Array.isArray(def) || typeof def !== 'object') return o;
+  if (typeof o !== 'object' || Array.isArray(o)) return def;
+  const r = {};
+  for (const k in def) r[k] = fill(def[k], o[k]);
+  for (const k in o) if (!(k in r)) r[k] = o[k];
+  return r;
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return fill(fresh(), JSON.parse(raw));
+    const old = localStorage.getItem(OLDKEY); // migración desde la v1: solo tarjetas propias y ajustes
+    if (old) {
+      const o = JSON.parse(old), s = fresh();
+      if (Array.isArray(o.myCards)) s.myCards = o.myCards;
+      if (o.settings) for (const k of ['newPerDay', 'remind', 'dir']) if (o.settings[k] != null) s.settings[k] = o.settings[k];
+      return s;
+    }
+  } catch (e) { storageOk = false; }
+  return fresh();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; } }
+
+/* ---------- Registro por días y compactación mensual ---------- */
+const ymOf = d => { const t = new Date(d * 864e5); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0'); };
+const curYM = () => ymOf(today());
+function allDays() {
+  const out = new Set(S.sessions.map(x => x.day));
+  for (const ym in S.months) for (const d in S.months[ym].d) out.add(+d);
+  return out;
+}
+function totals() {
+  let ses = S.sessions.length, sec = S.sessions.reduce((a, x) => a + (x.dur || 0), 0);
+  for (const ym in S.months) { ses += S.months[ym].ses; sec += S.months[ym].sec; }
+  return {ses, sec};
+}
+// Resume sesiones (completas) en un registro mensual; con base, suma sobre un resumen anterior.
+function buildMonth(sessions, base) {
+  const m = base ? JSON.parse(JSON.stringify(base)) : {d:{}, ses:0, sec:0, sk:{}, miss:{}};
+  for (const x of sessions) {
+    m.ses++; m.sec += x.dur || 0;
+    const dd = m.d[x.day] || (m.d[x.day] = [0, 0]); dd[0]++; dd[1] += x.dur || 0;
+    for (const r of x.recs || []) {
+      const e = m.sk[r.skill] || (m.sk[r.skill] = {b:0, n:0, ok:0, t:0, best:0, again:0, news:0, hs:0, fs:0, r0:r.r0, r1:r.r1});
+      e.b++; e.r1 = r.r1;
+      if (r.type === 'cards') { e.n += r.n; e.again += r.again; e.news += r.news; e.ok += r.n - r.again; }
+      else if (r.skill === 'nback') { e.n += r.n; e.hs += r.hit * r.n; e.fs += r.fa * r.n; }
+      else if (r.type === 'mem') { e.n += r.n; e.ok += r.ok; e.best = Math.max(e.best, r.best || 0); }
+      else { e.n += r.n; e.ok += r.ok; e.t += (r.med || 0) * r.n; }
+      for (const f of r.fails || []) { const key = f[0] + ' → ' + f[1]; m.miss[key] = (m.miss[key] || 0) + 1; }
+    }
+  }
+  const ks = Object.keys(m.miss);
+  if (ks.length > 12) { ks.sort((a, b) => m.miss[b] - m.miss[a]); const keep = {}; ks.slice(0, 12).forEach(k => keep[k] = m.miss[k]); m.miss = keep; }
+  return m;
+}
+// Al empezar un mes nuevo, el anterior se queda en un resumen y se borra el detalle diario.
+function compactMonths() {
+  const cur = curYM(), old = S.sessions.filter(x => ymOf(x.day) < cur);
+  if (!old.length) return false;
+  const by = {}; old.forEach(x => (by[ymOf(x.day)] = by[ymOf(x.day)] || []).push(x));
+  for (const ym in by) S.months[ym] = buildMonth(by[ym], S.months[ym]);
+  S.sessions = S.sessions.filter(x => ymOf(x.day) >= cur);
+  save(); return true;
+}
+function streakInfo() {
+  const days = [...allDays()].sort((a, b) => b - a);
+  if (!days.length) return {streak:0, doneToday:false, total:0};
+  const t = today(), doneToday = days[0] === t;
+  if (t - days[0] > 2) return {streak:0, doneToday:false, total:days.length};
+  let n = 1;
+  for (let i = 1; i < days.length; i++) { if (days[i - 1] - days[i] <= 2) n++; else break; }
+  return {streak:n, doneToday, total:days.length};
+}
+
+/* ---------- Sistema de dificultad ---------- */
+// Nota continua por habilidad. El nivel de cada ejercicio sale de la nota: 3,4 = 60 % nivel 3 y 40 % nivel 4.
+function levelOf(k) { const r = S.skill[k]; let L = Math.floor(r); if (Math.random() < r - L) L++; return clamp(L, 1, SK[k].max); }
+const targetMs = k => SK[k].t ? SK[k].t[0] + SK[k].t[1] * S.skill[k] : 0;
+// delta = 2,5·(aciertos − objetivo) + 0,4·(factor de velocidad − 1), limitado a [−0,4, +0,6] y ponderado por nº de ejercicios.
+function applyDelta(k, acc, speedF, n, goal, nFull = 8) {
+  const conf = Math.min(1, n / nFull);
+  let d = clamp(2.5 * (acc - goal) + 0.4 * (speedF - 1), -0.4, 0.6) * conf;
+  if (d > 0) d *= (PACE[S.settings.pace] || 1) * (SK[k].inc || 1);
+  S.skill[k] = clamp(S.skill[k] + d, 1, SK[k].max + 0.99);
+  S.hist[k].push(+S.skill[k].toFixed(2)); if (S.hist[k].length > 90) S.hist[k].shift();
+  return d;
+}
+const tomorrowTag = d => d > 0.08 ? ['Mañana: algo más difícil', 'up'] : d < -0.08 ? ['Mañana: algo más fácil', 'down'] : ['Mañana: se mantiene', 'same'];
+
+/* ---------- Voz (síntesis de voz del dispositivo) ---------- */
+const TTS = {ok:false, voices:[], voice:null, tried:false};
+function pickVoice() {
+  const pref = S && S.settings.accent, want = pref === 'gb' ? /en[-_]GB/i : pref === 'us' ? /en[-_]US/i : null;
+  let c = TTS.voices;
+  if (want && c.some(v => want.test(v.lang))) c = c.filter(v => want.test(v.lang));
+  TTS.voice = c.find(v => /Daniel|Serena|Samantha|Karen|Moira|Oliver|Google UK|Google US/i.test(v.name)) || c[0] || null;
+}
+function loadVoices() {
+  try { TTS.voices = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)); } catch (e) { TTS.voices = []; }
+  TTS.ok = TTS.voices.length > 0; if (S) pickVoice();
+}
+function initTTS() {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+  loadVoices();
+  try { speechSynthesis.addEventListener('voiceschanged', () => { loadVoices(); if (view === 'home') go('home'); else if (view === 'settings' && !document.activeElement.matches('input,select,textarea')) go('settings'); }); } catch (e) {}
+}
+function primeTTS() { try { if (TTS.ok) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) {} }
+function stopSpeech() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+function say(text, rate) {
+  return new Promise(res => {
+    if (!TTS.ok) return res();
+    let done = false, wd = null;
+    const fin = () => { if (!done) { done = true; clearTimeout(wd); res(); } };
+    try {
+      if (speechSynthesis.speaking) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = TTS.voice ? TTS.voice.lang : 'en-GB'; if (TTS.voice) u.voice = TTS.voice;
+      u.rate = rate || 0.9; u.onend = fin; u.onerror = fin;
+      wd = setTimeout(fin, 3500 + text.length * 170 / (rate || 1));
+      speechSynthesis.speak(u);
+    } catch (e) { fin(); }
+  });
+}
+const speechRate = k => clamp(0.78 + 0.045 * S.skill[k], 0.78, 1.05);
+const ONES = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function numWords(n) {
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : '');
+  if (n < 1000) return ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' and ' + numWords(n % 100) : '');
+  return numWords(Math.floor(n / 1000)) + ' thousand' + (n % 1000 ? (n % 1000 < 100 ? ' and ' : ' ') + numWords(n % 1000) : '');
+}
+function yearWords(y) {
+  if (y >= 2000 && y < 2010) return 'two thousand' + (y % 100 ? ' and ' + ONES[y % 10] : '');
+  const a = Math.floor(y / 100), b = y % 100;
+  return numWords(a) + ' ' + (b === 0 ? 'hundred' : b < 10 ? 'oh ' + ONES[b] : numWords(b));
+}
+function speakExpr(q) {
+  const M = {'+':'plus', '−':'minus', '×':'times', '÷':'divided by', '%':'percent', 'de':'of'};
+  return q.split(' ').map(t => /^\d+$/.test(t) ? numWords(+t) : (M[t] || t)).join(' ');
+}
+
+/* ---------- Generadores de cálculo ---------- */
+const MINUS = '−';
+function genAddSub(L) {
+  const D = {1:[2,1], 2:[2,2], 3:[3,2], 4:[3,3], 5:[4,2], 6:[4,3], 7:[4,4], 8:[5,4]}[L];
+  const r = n => ri(Math.pow(10, n - 1), Math.pow(10, n) - 1);
+  let a = r(D[0]), b = r(D[1]), near = false;
+  const base = Math.pow(10, D[1] - 1);
+  if (L >= 3 && Math.random() < 0.4) { b = base * ri(2, 9) - ri(1, 4); near = true; }
+  const op = Math.random() < 0.5 ? '+' : MINUS;
+  if (op === MINUS && a <= b) { const t = a; a = b + ri(1, 9); b = Math.min(t, a - 1); if (b < 1) b = 1; }
+  const answer = op === '+' ? a + b : a - b;
+  let tip = null;
+  if (near) {
+    const rb = Math.round(b / base) * base, diff = rb - b;
+    tip = op === '+' ? `${a} + ${rb} − ${diff} = ${a + rb} − ${diff}` : `${a} − ${rb} + ${diff} = ${a - rb} + ${diff}`;
+  } else if (D[1] >= 2) {
+    const lo = b % base, hi = b - lo;
+    tip = op === '+' ? `${a} + ${hi} = ${a + hi}, y luego + ${lo}` : `${a} − ${hi} = ${a - hi}, y luego − ${lo}`;
+  }
+  return {kind:'num', q:`${a} ${op} ${b}`, sub:'', answer, tip};
+}
+const MD = {1:[2,5,2,9], 2:[2,9,2,9], 3:[11,19,2,9], 4:[12,99,2,9], 5:[11,25,11,19], 6:[100,399,2,9], 7:[21,99,11,29], 8:[12,99,21,99], 9:[100,999,11,19]};
+function genMulDiv(L) {
+  const [a0, a1, b0, b1] = MD[L];
+  let a = ri(a0, a1), b = ri(b0, b1);
+  if (L >= 2 && Math.random() < 0.4) {
+    if (L >= 9) { a = ri(100, 499); b = ri(11, 19); } else if (L >= 7) { a = ri(12, 99); b = ri(11, 29); }
+    return {kind:'num', q:`${a * b} ÷ ${b}`, sub:'', answer:a, tip:`Busca un número que multiplicado por ${b} dé ${a * b}: ${a} × ${b} = ${a * b}`};
+  }
+  const big = Math.max(a, b), small = Math.min(a, b);
+  let tip = null;
+  if (big >= 100 && small <= 9) { const lo = big % 100, hi = big - lo; tip = `${hi} × ${small} + ${lo} × ${small} = ${hi * small} + ${lo * small}`; }
+  else if (big >= 20 && small <= 9) { const lo = big % 10, hi = big - lo; tip = `${hi} × ${small} + ${lo} × ${small} = ${hi * small} + ${lo * small}`; }
+  else if (small >= 11) { const lo = small % 10, hi = small - lo; tip = `${big} × ${hi} + ${big} × ${lo} = ${big * hi} + ${big * lo}`; }
+  return {kind:'num', q:`${big} × ${small}`, sub:'', answer:a * b, tip};
+}
+const m20 = (lo, hi) => 20 * ri(Math.ceil(lo / 20), Math.floor(hi / 20));
+function pctTip(p) { return ({10:'10 % = dividir entre 10', 50:'50 % = la mitad', 25:'25 % = la mitad de la mitad', 20:'20 % = el doble del 10 %', 5:'5 % = la mitad del 10 %', 75:'75 % = 100 % − 25 %'})[p] || 'Calcula el 10 % y el 5 % y combínalos'; }
+function genPercent(L) {
+  if (L === 1) { const p = pick([10, 50, 25, 10, 50]); const base = p === 25 ? pick([40, 80, 120, 160, 200, 400, 600]) : 10 * ri(2, 50); return {kind:'num', q:`${p} % de ${base}`, sub:'', answer:base * p / 100, tip:pctTip(p)}; }
+  if (L === 2) { const p = pick([5, 20, 25, 75, 10, 50]); const base = m20(40, 400); return {kind:'num', q:`${p} % de ${base}`, sub:'', answer:base * p / 100, tip:pctTip(p)}; }
+  if (L === 3) { const p = pick([15, 30, 35, 40, 45, 60, 70, 90]); const base = m20(40, 400); return {kind:'num', q:`${p} % de ${base}`, sub:'', answer:base * p / 100, tip:pctTip(p)}; }
+  if (L === 4) {
+    const price = m20(40, 400), p = pick([10, 15, 20, 25, 30, 40]), dsc = Math.random() < 0.6, delta = price * p / 100;
+    return {kind:'num', q:`${price} € con ${p} % de ${dsc ? 'descuento' : 'recargo'}`, sub:'Precio final', answer:dsc ? price - delta : price + delta, tip:`${pctTip(p)}; ${dsc ? 'réstalo' : 'súmalo'}`};
+  }
+  if (L === 5) {
+    const f = pick([[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5],[3,5],[1,6],[5,6],[1,8],[3,8],[5,8]]);
+    const n = f[1] * ri(2, Math.max(3, Math.floor(240 / f[1])));
+    return {kind:'num', q:`${f[0]}/${f[1]} de ${n}`, sub:'', answer:n / f[1] * f[0], tip:`Divide ${n} entre ${f[1]} (= ${n / f[1]}) y multiplica por ${f[0]}`};
+  }
+  if (L === 6) {
+    const T = [(a,g,b)=>`${a} kg de manzanas cuestan ${g} €. ¿Cuánto cuestan ${b} kg?`, (a,g,b)=>`Un tren recorre ${g} km en ${a} h. ¿Cuántos km recorre en ${b} h?`, (a,g,b)=>`${a} entradas cuestan ${g} €. ¿Cuánto cuestan ${b} entradas?`];
+    const a = ri(2, 9); let b = ri(2, 12); if (b === a) b++;
+    const u = ri(2, 15);
+    return {kind:'num', q:pick(T)(a, u * a, b), sub:'Regla de tres', answer:u * b, tip:`Valor de 1 unidad: ${u * a} ÷ ${a} = ${u}; luego × ${b}`};
+  }
+  if (L === 7) { const p = pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80]), base = m20(40, 400); return {kind:'num', q:`¿Qué % es ${base * p / 100} de ${base}?`, sub:'', answer:p, tip:`Calcula el 10 % de ${base} (= ${base / 10}) y mira cuántos caben`}; }
+  if (L === 8) { const iva = pick([21, 21, 10]), price = iva === 21 ? 100 * ri(1, 9) : 10 * ri(5, 90); return {kind:'num', q:`${price} € más ${iva} % de IVA`, sub:'Total a pagar', answer:price + price * iva / 100, tip:`${iva} % de ${price} = ${price * iva / 100}; súmalo al precio`}; }
+  if (L === 9) { const d = pick([10, 20, 25, 30, 40, 50]), orig = m20(40, 400); return {kind:'num', q:`Tras un ${d} % de descuento cuesta ${orig * (100 - d) / 100} €`, sub:'Precio original', answer:orig, tip:`${orig * (100 - d) / 100} es el ${100 - d} % del original: divide entre ${100 - d} y multiplica por 100`}; }
+  for (let i = 0; i < 40; i++) {
+    const w = ri(2, 12), d = ri(2, 15), total = w * d, cands = [];
+    for (let k = 2; k <= 12; k++) if (k !== w && total % k === 0) cands.push(k);
+    if (cands.length) { const w2 = pick(cands); return {kind:'num', q:`${w} obreros tardan ${d} días. ¿Cuántos días tardan ${w2}?`, sub:'Proporcionalidad inversa', answer:total / w2, tip:`Trabajo total: ${w} × ${d} = ${total}; entre ${w2} obreros: ${total} ÷ ${w2}`}; }
+  }
+  return genPercent(9);
+}
+function round2sig(x) { if (x < 100) return Math.round(x); const m = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / m) * m; }
+function genEstimate(L) {
+  const FACT = L <= 3 ? [0.5, 1, 1.5, 2] : L <= 5 ? [0.7, 1, 1.3, 1.6] : [0.85, 1, 1.15, 1.3];
+  for (let i = 0; i < 30; i++) {
+    const t = pick(['mul', 'mul', 'div', 'pct']);
+    let exact, q, tip;
+    if (t === 'mul') {
+      const a = ri(L < 4 ? 12 : 23, L < 4 ? 49 : 97), b = ri(L < 4 ? 11 : 12, L < 4 ? 29 : 89);
+      exact = a * b; q = `${a} × ${b}`; tip = `Redondea: ${Math.round(a / 10) * 10} × ${Math.round(b / 10) * 10} = ${fnum(Math.round(a / 10) * 10 * Math.round(b / 10) * 10)}`;
+    } else if (t === 'div') {
+      const b = ri(12, 89), a = b * ri(12, 120) + ri(0, b - 1);
+      exact = a / b; q = `${a} ÷ ${b}`; tip = `Redondea: ${Math.round(a / 100) * 100} ÷ ${Math.round(b / 10) * 10}`;
+    } else {
+      const p = ri(7, 48), base = ri(120, 9800);
+      exact = p * base / 100; q = `${p} % de ${base}`; tip = `Redondea: ${Math.round(p / 5) * 5} % de ${Math.round(base / 100) * 100}`;
+    }
+    const vals = FACT.map(f => round2sig(exact * f));
+    if (new Set(vals).size === 4) return {kind:'mc', q:'≈ ' + q, sub:'Elige la estimación más cercana', options:vals.slice().sort((x, y) => x - y), answer:vals[FACT.indexOf(1)], tip};
+  }
+  return genAddSub(2);
+}
+function genChain(L) {
+  if (L >= 2 && Math.random() < 0.35) return genEstimate(L);
+  const steps = {1:2, 2:3, 3:3, 4:4, 5:4, 6:5, 7:5, 8:6}[L];
+  const start = ri(L < 3 ? 5 : 10, L < 3 ? 20 : L < 6 ? 60 : 99);
+  let v = start; const ops = [], trace = [start];
+  const mx = L < 4 ? 9 : L < 6 ? 25 : 49, cap = L < 6 ? 999 : 1999;
+  for (let i = 0; i < steps; i++) {
+    let done = false;
+    for (let tries = 0; tries < 20 && !done; tries++) {
+      const op = pick(['+', MINUS, '×', '÷']);
+      if (op === '+') { const n = ri(2, mx); v += n; ops.push('+' + n); done = true; }
+      else if (op === MINUS) { if (v < 3) continue; const n = ri(2, Math.min(mx, v - 1)); v -= n; ops.push(MINUS + n); done = true; }
+      else if (op === '×') { const n = ri(2, L < 4 ? 3 : L < 6 ? 5 : 9); if (v * n > cap) continue; v *= n; ops.push('×' + n); done = true; }
+      else { const ds = []; for (let k = 2; k <= 9; k++) if (v % k === 0 && v / k >= 2) ds.push(k); if (!ds.length) continue; const n = pick(ds); v /= n; ops.push('÷' + n); done = true; }
+    }
+    if (!done) { v += 3; ops.push('+3'); }
+    trace.push(v);
+  }
+  return {kind:'num', q:`${start} ${ops.join(' ')}`, sub:'De izquierda a derecha', answer:v, tip:trace.join(' → ')};
+}
+function genSeries(L) {
+  let s = [], tip = '';
+  const d = ri(2, 5), a0 = ri(1, 10);
+  if (L === 1) { for (let i = 0; i < 5; i++) s.push(a0 + d * i); tip = `Sube de ${d} en ${d}`; }
+  else if (L === 2) { const dd = ri(6, 12); if (Math.random() < 0.5) { for (let i = 0; i < 5; i++) s.push(a0 + dd * i); tip = `Sube de ${dd} en ${dd}`; } else { const st = ri(60, 120); for (let i = 0; i < 5; i++) s.push(st - dd * i); tip = `Baja de ${dd} en ${dd}`; } }
+  else if (L === 3) { const m = pick([2, 3]), st = ri(1, 4); for (let i = 0; i < 5; i++) s.push(st * Math.pow(m, i)); tip = `Se multiplica por ${m} cada vez`; }
+  else if (L === 4) { const x = ri(2, 6), y = ri(2, 9); let v = ri(1, 12); for (let i = 0; i < 7; i++) { s.push(v); v += i % 2 ? y : x; } tip = `Se alternan +${x} y +${y}`; }
+  else if (L === 5) { const st = ri(1, 9), k = ri(1, 3); let v = st; for (let i = 0; i < 6; i++) { s.push(v); v += k * (i + 1); } tip = `Las diferencias crecen: ${k}, ${2 * k}, ${3 * k}…`; }
+  else if (L === 6) {
+    if (Math.random() < 0.5) { const o = ri(0, 3); for (let i = 1; i <= 6; i++) s.push((i + o) * (i + o)); tip = 'Cuadrados consecutivos'; }
+    else { let x = ri(1, 4), y = ri(2, 6); for (let i = 0; i < 7; i++) { s.push(x); const z = x + y; x = y; y = z; } tip = 'Cada número es la suma de los dos anteriores'; }
+  }
+  else if (L === 7) { const a = ri(1, 9), da = ri(2, 4), b = ri(20, 60), db = ri(3, 7); for (let i = 0; i < 3; i++) { s.push(a + da * i); s.push(b + db * i); } tip = `Dos series entrelazadas: +${da} en las posiciones impares y +${db} en las pares`; }
+  else { const m = pick([2, 3]), c = pick([1, -1, 2]); let v = ri(2, 5); for (let i = 0; i < 5; i++) { s.push(v); v = v * m + c; } tip = `Se multiplica por ${m} y se ${c > 0 ? 'suma' : 'resta'} ${Math.abs(c)}`; }
+  const ans = s.pop(); // el último término es la respuesta
+  return {kind:'num', q:s.join(', ') + ', ?', sub:'¿Qué número sigue?', answer:ans, tip};
+}
+function genCalc(k) { return ({addsub:genAddSub, muldiv:genMulDiv, percent:genPercent, chain:genChain, series:genSeries})[k](levelOf(k)); }
+
+/* ---------- Ejercicios de oído ---------- */
+const maxReplays = k => { const r = S.skill[k]; return r < 4 ? 99 : r < 6 ? 3 : r < 8 ? 2 : 1; };
+const usedSet = () => (run && run.used) || new Set();
+function wordFor(L, maxLen, used) {
+  for (let i = 0; i < 40; i++) {
+    const lv = Math.min(5, Math.random() < 0.55 ? L : ri(1, L));
+    const c = pick(EN.filter(x => x.lvl === lv));
+    if (c && c.en.length <= maxLen && !used.has(c.en)) { used.add(c.en); return c; }
+  }
+  return pick(EN.filter(x => x.lvl === 1));
+}
+/* Escalera de palabras: de lo más básico y corto a vocabulario avanzado */
+const WPOOL = {
+  hear:    [null, c => c.easy, c => c.lvl === 1, c => c.lvl === 1 || (c.lvl === 2 && !c.en.includes(' ')), c => c.lvl === 2, c => c.lvl === 3, c => c.lvl === 3 || c.lvl === 4, c => c.lvl >= 4, c => c.lvl >= 4],
+  dictado: [null, c => c.easy && c.en.length <= 4, c => c.easy, c => !c.en.includes(' ') && (c.lvl === 1 || (c.lvl === 2 && c.en.length <= 7)), c => c.lvl <= 2 && !c.en.includes(' '), c => c.lvl === 3 && !c.en.includes(' '), c => c.lvl >= 3 && c.lvl <= 4, c => c.lvl >= 4, c => c.lvl >= 4]
+};
+function wordLadder(k, L, used) {
+  const f = WPOOL[k][L]; let pool = EN.filter(c => f(c) && !used.has(c.en));
+  if (!pool.length) { EN.filter(f).forEach(c => used.delete(c.en)); pool = EN.filter(f); }
+  const c = pick(pool); used.add(c.en); return c;
+}
+// probabilidad de frase y nivel de frase por nivel del ejercicio
+const SPROB = {hear:[0,0,0,.2,.3,.4,.5,.6,.8], dictado:[0,0,0,0,.25,.4,.55,.7,.85]};
+const SLVL  = {hear:[0,0,0,2,3,4,5,6,7],       dictado:[0,0,0,0,2,3,4,5,7]};
+function sentFor(L, used) {
+  let pool = SENT.filter(x => x.lvl <= L && !used.has(x.en));
+  if (!pool.length) { SENT.forEach(x => used.delete(x.en)); pool = SENT.filter(x => x.lvl <= L); }
+  const top = pool.filter(x => x.lvl >= L - 1), c = pick(top.length ? top : pool);
+  used.add(c.en); return c;
+}
+function genHear() {
+  const L = levelOf('hear'), used = usedSet();
+  const base = {kind:'txt', manual:true, audio:true, rate:speechRate('hear'), sub:'Escribe qué significa en castellano', maxRep:maxReplays('hear')};
+  if (Math.random() < SPROB.hear[L]) {
+    const x = sentFor(SLVL.hear[L], used);
+    return Object.assign(base, {speak:x.en, hint:'Frase: basta con las ideas principales', check:t => checkKeys(t, x.keys), answerText:x.es, tip:x.en});
+  }
+  const c = wordLadder('hear', L, used), pr = homoPartners(c);
+  const alts = acceptedES(c).concat(...pr.map(acceptedES));
+  const first = c.es.replace(/\([^)]*\)/g, '').split(/[;,\/]/)[0].trim();
+  const hint = L <= 2 && !pr.length && first && !first.includes(' ') ? (L === 1 ? `Pista: empieza por «${first[0]}» · ${first.length} letras` : `Pista: ${first.length} letras`) : '';
+  return Object.assign(base, {speak:c.en, hint, check:t => matchEs(t, alts), answerText:pr.length ? [c.es].concat(pr.map(x => x.es)).join(' / ') : c.es, tip:`${c.en} = ${c.es}`});
+}
+function genDictado() {
+  const L = levelOf('dictado'), used = usedSet();
+  const base = {kind:'txt', auto:true, audio:true, rate:speechRate('dictado'), sub:'Escribe lo que oyes', maxRep:maxReplays('dictado')};
+  if (Math.random() < SPROB.dictado[L]) {
+    const x = sentFor(SLVL.dictado[L], used), e = normEn(x.en);
+    return Object.assign(base, {speak:x.en, answer:x.en, exp:e, hint:`Frase de ${e.split(' ').length} palabras`, check:t => lev(normEn(t), e) <= Math.floor(e.length / 14), tip:x.es});
+  }
+  const c = wordLadder('dictado', L, used), e = normEn(c.en), pr = homoPartners(c).map(x => normEn(x.en));
+  const ok = [e].concat(pr), tol = e.length >= 5 ? 1 : 0;
+  return Object.assign(base, {speak:c.en, answer:c.en, exp:e, hint:L <= 3 ? `${c.en.replace(/\s/g, '').length} letras${pr.length ? ' · puede sonar igual que otra palabra' : ''}` : '', check:t => { const n = normEn(t); return ok.some(w => n === w || (tol && w.length >= 5 && lev(n, w) <= tol)); }, tip:`${c.en} = ${c.es}`});
+}
+function genNumbers() {
+  const L = levelOf('numbers'); let n, w;
+  if (L === 1) n = ri(1, 20); else if (L === 2) n = ri(21, 99); else if (L === 3) n = ri(100, 999); else if (L === 4) n = ri(1000, 9999); else if (L === 5) n = ri(1950, 2029); else n = ri(10000, 99999);
+  w = L === 5 ? yearWords(n) : numWords(n);
+  return {kind:'num', audio:true, speak:w, rate:speechRate('numbers'), sub:'Escribe el número que oyes', answer:n, tip:`${n} = ${w}`, maxRep:maxReplays('numbers')};
+}
+const EARMAP = [null, ['own'], ['addsub', 1], ['muldiv', 1], ['addsub', 2], ['muldiv', 2], ['percent', 1], ['addsub', 3], ['muldiv', 4], ['percent', 3]];
+function genEarCalc() {
+  const L = levelOf('earcalc'), m = EARMAP[L]; let it;
+  if (m[0] === 'own') { const a = ri(1, 9), b = ri(1, 9); it = Math.random() < 0.65 ? {q:`${a} + ${b}`, answer:a + b} : {q:`${a + b} ${MINUS} ${b}`, answer:a}; }
+  else it = ({addsub:genAddSub, muldiv:genMulDiv, percent:genPercent})[m[0]](m[1]);
+  const sp = speakExpr(it.q);
+  return {kind:'num', audio:true, speak:sp, rate:speechRate('earcalc'), sub:'Escucha la operación y calcula', answer:it.answer, tip:`${it.q} = ${it.answer}`, maxRep:maxReplays('earcalc')};
+}
+function genListen(k) { return ({hear:genHear, dictado:genDictado, numbers:genNumbers, earcalc:genEarCalc})[k](); }
+
+/* ---------- Repetición espaciada ---------- */
+function allCards() {
+  const out = [];
+  if (S.settings.decks.en) EN.forEach(c => out.push({id:'en:' + c.en, deck:'en', front:c.en, back:c.es, lvl:c.lvl}));
+  if (S.settings.decks.my) S.myCards.forEach(c => out.push({id:'my:' + c.id, deck:'my', front:c.front, back:c.back, lvl:0}));
+  return out;
+}
+function cardQueue() {
+  const t = today(), due = [], news = [];
+  for (const c of allCards()) { const st = S.cards[c.id]; if (st) { if (st.due <= t) due.push(c); } else news.push(c); }
+  due.sort((a, b) => S.cards[a.id].due - S.cards[b.id].due);
+  const used = S.newToday.day === t ? S.newToday.n : 0, allow = Math.max(0, S.settings.newPerDay - used);
+  const vr = Math.ceil(S.skill.vocab);
+  const en = news.filter(c => c.deck === 'en').sort((a, b) => a.lvl - b.lvl), my = news.filter(c => c.deck === 'my');
+  const fresh = []; let turn = 0;
+  while (fresh.length < allow && (en.length || my.length)) {
+    const useMy = my.length && (turn++ % 2 === 1 || !en.length);
+    if (useMy) fresh.push(my.shift());
+    else { const i = en.findIndex(c => c.lvl <= vr); fresh.push(en.splice(i < 0 ? 0 : i, 1)[0]); }
+  }
+  return {due:due.slice(0, 14), fresh, dueTotal:due.length};
+}
+function nextState(st, g, t) {
+  st = st ? Object.assign({}, st) : {ease:2.5, int:0, reps:0, lapses:0, due:t};
+  if (g === 0) { st.lapses++; st.reps = 0; st.int = 1; st.ease = Math.max(1.3, st.ease - 0.2); }
+  else if (g === 1) { st.reps++; st.int = Math.max(1, Math.round(Math.max(st.int, 1) * 1.2)); st.ease = Math.max(1.3, st.ease - 0.15); }
+  else if (g === 2) { st.reps++; st.int = st.reps === 1 ? 1 : st.reps === 2 ? 3 : Math.max(st.int + 1, Math.round(st.int * st.ease)); }
+  else { st.reps++; st.int = st.reps === 1 ? 3 : Math.max(4, Math.round(Math.max(st.int, 1) * st.ease * 1.3)); st.ease += 0.15; }
+  st.due = t + st.int;
+  return st;
+}
+const fmtInt = d => d >= 60 ? Math.round(d / 30) + ' m' : d + ' d';
+
+/* ---------- Plan de la sesión ---------- */
+function makePlan() {
+  const cq = cardQueue(), hasCards = cq.due.length + cq.fresh.length > 0;
+  const games = (TTS.ok ? ['digits', 'digitsear', 'spatial', 'nback'] : ['digits', 'spatial', 'nback']).sort((a, b) => S.last[a] - S.last[b]);
+  const bl = [];
+  if (hasCards) bl.push({type:'cards', skill:'vocab', w:35});
+  const ls = TTS.ok ? ['hear', 'dictado', 'nums'].sort((a, b) => lastOf(a) - lastOf(b)).slice(0, 2) : [];
+  if (ls[0]) bl.push({type:'listen', skill:ls[0], w:55});
+  bl.push({type:'calc', skill:'mix', w:90});
+  if (ls[1]) bl.push({type:'listen', skill:ls[1], w:55});
+  bl.push({type:'mem', skill:games[0], w:65});
+    const sum = bl.reduce((a, b) => a + b.w, 0); let used = 0;
+  bl.forEach((b, i) => { b.budget = i === bl.length - 1 ? TOTAL - used : Math.max(30, Math.round(TOTAL * b.w / sum / 5) * 5); used += b.budget; });
+  return bl;
+}
+const blockTitle = b => b.type === 'cards' ? 'Tarjetas de inglés' : b.type === 'calc' ? 'Cálculo mixto' : b.type === 'listen' ? LBLK[b.skill].name : 'Memoria · ' + SK[b.skill].name;
+const avgLvl = ks => Math.floor(ks.reduce((a, k) => a + S.skill[k], 0) / ks.length);
+
+/* ---------- Vistas principales ---------- */
+let view = 'home', run = null;
+const screen = $('screen');
+const SPK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
+
+function go(v) {
+  view = v; compactMonths();
+  $('tabs').classList.toggle('hide', v === 'session' || v === 'summary');
+  document.querySelectorAll('#tabs button').forEach(b => b.removeAttribute('aria-current'));
+  const cur = document.querySelector(`#tabs button[data-v="${v}"]`); if (cur) cur.setAttribute('aria-current', 'page');
+  if (v === 'home') screen.innerHTML = homeHTML();
+  else if (v === 'log') { logState.ym = null; logState.sel = null; screen.innerHTML = logHTML(); }
+  else if (v === 'progress') screen.innerHTML = progressHTML();
+  else if (v === 'settings') screen.innerHTML = settingsHTML();
+  screen.scrollTop = 0;
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 2600); }
+function modal(html) { $('modal').innerHTML = `<div class="modalbg" data-a="mclose"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; }
+function closeModal() { $('modal').innerHTML = ''; }
+const lvl = k => Math.floor(S.skill[k]);
+
+function homeHTML() {
+  const si = streakInfo(), plan = makePlan(), cq = cardQueue(), h = new Date().getHours();
+  const greet = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const t = today(), days = [], have = allDays();
+  for (let i = 6; i >= 0; i--) { const n = t - i; days.push({on:have.has(n), today:i === 0, l:'DLMXJVS'[new Date(n * 864e5).getUTCDay()]}); }
+  const week = days.filter(d => d.on).length;
+  const lines = plan.map(b => {
+    let nm, sub;
+    if (b.type === 'cards') { nm = 'Tarjetas de inglés'; sub = `${cq.due.length} por repasar${cq.fresh.length ? ' · ' + cq.fresh.length + ' nuevas' : ''} · nivel ${lvl('vocab')}`; }
+    else if (b.type === 'calc') { nm = 'Cálculo mixto'; sub = `Sumas, multiplicaciones, porcentajes, cadenas y series · nivel ${avgLvl(CALCS)}`; }
+    else if (b.type === 'listen') { const L = LBLK[b.skill]; nm = L.name; sub = `${b.skill === 'hear' ? 'Oyes en inglés, escribes en castellano' : b.skill === 'dictado' ? 'Oyes en inglés, escribes en inglés' : 'Números y operaciones dichas en inglés'} · nivel ${avgLvl(L.pool)}`; }
+    else { nm = 'Memoria'; sub = `${SK[b.skill].name} · nivel ${lvl(b.skill)}`; }
+    return `<div class="it"><span class="t">${fmtT(b.budget)}</span><div class="grow"><b>${nm}</b><div class="small muted">${esc(sub)}</div></div></div>`;
+  }).join('');
+  return `<div class="pad">
+    ${storageOk ? '' : '<div class="warn">Este navegador no deja guardar datos. El progreso se perderá al cerrar. Instala la app en la pantalla de inicio.</div>'}
+    ${TTS.ok ? '' : '<div class="warn">No encuentro una voz en inglés en este dispositivo, así que hoy se omiten los ejercicios de oído. Pruébalo en Ajustes → Voz.</div>'}
+    <div class="hello"><div class="eyebrow">${new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'})}</div><h1>${greet}.<br>Cinco minutos.</h1></div>
+    <div class="stats">
+      <div class="stat"><b>${si.streak}</b><span>racha (días)</span></div>
+      <div class="stat"><b>${week}/7</b><span>esta semana</span></div>
+      <div class="stat"><b>${si.total}</b><span>días totales</span></div>
+    </div>
+    <div class="card plan" aria-label="Plan de hoy">${lines}</div>
+    <button class="btn primary big" data-a="start" style="position:sticky;bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.18)">${si.doneToday ? 'Otra ronda de 5 min' : 'Empezar 5 minutos'}</button>
+    ${si.doneToday ? '<div class="small muted" style="text-align:center">Hoy ya has entrenado. Con una vez al día basta.</div>' : ''}
+    <div><div class="eyebrow" style="margin-bottom:6px">Últimos 7 días</div><div class="week">${days.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}<b></b></i>`).join('')}</div></div>
+  </div>`;
+}
+function spark(arr, w = 96, h = 30) {
+  if (!arr || arr.length < 2) return `<svg width="${w}" height="${h}" aria-hidden="true"></svg>`;
+  const a = arr.slice(-24), mn = Math.min(...a), mx = Math.max(...a), rg = Math.max(0.5, mx - mn);
+  const pts = a.map((v, i) => [3 + i * (w - 6) / (a.length - 1), h - 4 - (v - mn) * (h - 8) / rg]);
+  const last = pts[pts.length - 1];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline class="spark" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/><circle class="spark-dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3"/></svg>`;
+}
+function progressHTML() {
+  const si = streakInfo(), tt = totals(), mins = Math.round(tt.sec / 60);
+  const row = k => { const r = S.skill[k], mx = SK[k].max; return `<div class="lvrow"><span class="nm">${SK[k].name}</span><span class="muted small">Nivel ${Math.floor(r)} de ${mx}</span>${spark(S.hist[k])}<div class="lvbar"><i style="width:${clamp((r - 1) / mx * 100, 2, 100)}%"></i></div></div>`; };
+  const grp = (g, title, note) => `<div class="card lv"><div class="eyebrow">${title}</div>${Object.keys(SK).filter(k => SK[k].grp === g).map(row).join('')}${note ? `<div class="small muted">${note}</div>` : ''}</div>`;
+  const states = Object.keys(S.cards).map(k => S.cards[k]), t = today();
+  const mature = states.filter(c => c.int >= 21).length, dueNow = states.filter(c => c.due <= t).length;
+  return `<div class="pad">
+    <h1 style="font-size:30px">Progreso</h1>
+    <div class="stats"><div class="stat"><b>${tt.ses}</b><span>sesiones</span></div><div class="stat"><b>${mins}</b><span>minutos</span></div><div class="stat"><b>${si.streak}</b><span>racha</span></div></div>
+    ${grp('calc', 'Cálculo', 'Todo empieza en el nivel 1. Cada bloque ajusta la nota según tus aciertos y tu velocidad: sube un poco si lo haces bien y rápido, se mantiene si vas justo y baja si fallas mucho.')}
+    ${grp('ing', 'Inglés al oído', 'Dos de estos tres bloques de oído entran cada día, los que llevan más tiempo sin hacerse.')}
+    ${grp('num', 'Números al oído')}
+    ${grp('mem', 'Memoria')}
+    <div class="card lv"><div class="eyebrow">Tarjetas</div>${row('vocab')}
+      <div class="stats" style="margin-top:4px"><div class="stat"><b>${states.length}</b><span>vistas</span></div><div class="stat"><b>${mature}</b><span>consolidadas (21+ d)</span></div><div class="stat"><b>${dueNow}</b><span>pendientes</span></div></div></div>
+  </div>`;
+}
+function settingsHTML() {
+  const st = S.settings;
+  const ds = ['en', 'my'].map(d => `<label class="switch"><span>${DECK_NAME[d]} <span class="muted small">(${d === 'en' ? EN.length : S.myCards.length})</span></span><input type="checkbox" id="deck-${d}" data-set="deck" data-v="${d}" ${st.decks[d] ? 'checked' : ''}></label>`).join('');
+  const vname = TTS.voice ? `${TTS.voice.name} (${TTS.voice.lang})` : '';
+  return `<div class="pad">
+    <h1 style="font-size:30px">Ajustes</h1>
+    <div class="card"><div class="eyebrow">Dificultad</div>
+      <div class="field" style="margin-top:8px"><label for="pace">Ritmo de subida</label><select id="pace" data-set="pace"><option value="soft" ${st.pace === 'soft' ? 'selected' : ''}>Suave</option><option value="normal" ${st.pace === 'normal' ? 'selected' : ''}>Normal</option><option value="fast" ${st.pace === 'fast' ? 'selected' : ''}>Rápido</option></select></div>
+      <p class="small muted" style="margin-top:8px">Todo parte del nivel 1. Al acabar cada bloque, la app compara tus aciertos y tu velocidad con lo esperado y ajusta la dificultad de la próxima vez. El ritmo solo controla cuánto sube cuando lo haces bien.</p>
+    </div>
+    <div class="card"><div class="eyebrow">Voz</div>
+      <p class="small muted" style="margin:6px 0 10px">${TTS.ok ? 'Voz detectada: ' + esc(vname) : 'No hay voz en inglés disponible. Los ejercicios de oído se omiten.'}</p>
+      <div class="field"><label for="accent">Acento</label><select id="accent" data-set="accent"><option value="auto" ${st.accent === 'auto' ? 'selected' : ''}>Automático</option><option value="gb" ${st.accent === 'gb' ? 'selected' : ''}>Británico</option><option value="us" ${st.accent === 'us' ? 'selected' : ''}>Americano</option></select></div>
+      <button class="btn" style="margin-top:12px;width:100%" data-a="voicetest">Probar voz</button>
+    </div>
+    <div class="card"><div class="eyebrow">Tarjetas</div>${ds}
+      <div class="row sp" style="margin-top:8px"><span class="lbl">Nuevas por día</span><div class="stepper"><button data-a="newdec" aria-label="Menos">−</button><b id="newn">${st.newPerDay}</b><button data-a="newinc" aria-label="Más">+</button></div></div>
+      <div class="field" style="margin-top:12px"><label for="dir">Dirección</label><select id="dir" data-set="dir"><option value="fwd" ${st.dir === 'fwd' ? 'selected' : ''}>Inglés → español</option><option value="rev" ${st.dir === 'rev' ? 'selected' : ''}>Español → inglés</option><option value="mix" ${st.dir === 'mix' ? 'selected' : ''}>Mixta</option></select></div>
+    </div>
+    <div class="card"><div class="eyebrow">Mis tarjetas</div>
+      <div class="field" style="margin-top:8px"><label for="cf">Anverso</label><input type="text" id="cf" autocomplete="off" autocapitalize="none"></div>
+      <div class="field" style="margin-top:8px"><label for="cb">Reverso</label><input type="text" id="cb" autocomplete="off" autocapitalize="none"></div>
+      <div class="row" style="margin-top:12px"><button class="btn primary grow" data-a="addcard">Añadir tarjeta</button><button class="btn grow" data-a="mycards">Ver (${S.myCards.length})</button></div>
+    </div>
+    <div class="card"><div class="eyebrow">Recordatorio diario</div>
+      <p class="small muted" style="margin:6px 0 10px">iOS no permite avisos locales a una web app sin servidor. Alternativa fiable: un evento diario en Calendario con alarma.</p>
+      <div class="field"><label for="remind">Hora</label><input type="time" id="remind" data-set="remind" value="${esc(st.remind)}"></div>
+      <button class="btn grow" style="margin-top:12px;width:100%" data-a="ics">Crear evento diario (.ics)</button>
+    </div>
+    <div class="card"><div class="eyebrow">Copia de seguridad</div>
+      <p class="small muted" style="margin:6px 0 10px">Los datos viven en este dispositivo. Haz copia de vez en cuando: iOS puede borrar datos de webs sin uso.</p>
+      <div class="row"><button class="btn grow" data-a="export">Exportar</button><button class="btn grow" data-a="import">Importar</button></div>
+    </div>
+    <details class="card"><summary>Qué puedes esperar</summary><ul>
+      <li>Mejorarás en lo que entrenas (cálculo mental, oído en inglés, retención de series). La transferencia a la inteligencia general es pequeña o nula en los estudios mejor controlados.</li>
+      <li>Lo que mejor funciona: recuperar activamente (tarjetas), espaciar los repasos y mantener la dificultad en el punto justo (≈80-85 % de aciertos).</li>
+      <li>Cinco minutos diarios a largo plazo valen más que una hora suelta. Una pausa de un día no rompe la racha.</li>
+      <li>El N-back mejora el N-back. Se incluye como variedad, no como promesa.</li>
+    </ul></details>
+    <button class="btn danger" data-a="reset">Reiniciar todo el progreso</button>
+    <div class="small muted" style="text-align:center">Cinco Minutos · v6</div>
+  </div>`;
+}
+
+/* ---------- Motor de sesión ---------- */
+function arm(t) { t.at = Date.now(); t.id = setTimeout(() => { if (run) run.timers.delete(t); t.fn(); }, t.rem); }
+function after(ms, fn) { const t = {fn, rem:ms, id:0, at:0}; if (run) { run.timers.add(t); if (!run.paused) arm(t); } return t; }
+function clearTimers() { if (!run) return; run.timers.forEach(t => clearTimeout(t.id)); run.timers.clear(); }
+/* Pausa: congela temporizadores, voz y reloj; al reanudar, todo sigue donde estaba. */
+function pauseRun() {
+  if (!run || run.paused) return;
+  const now = Date.now();
+  if (run.typingSince && run.cur) { const g = now - run.typingSince; run.cur.start += g; run.cur.deadline += g; run.typingSince = 0; run.typingWas = true; }
+  run.paused = true; run.pausedAt = now; run.wasLock = run.lock; run.lock = true; run.tok++;
+  run.timers.forEach(t => { clearTimeout(t.id); t.rem = Math.max(0, t.rem - (now - t.at)); });
+  stopSpeech();
+  $('modal').innerHTML = `<div class="flash" role="dialog" aria-modal="true"><div class="eyebrow">En pausa</div><h2 style="font-size:34px">El tiempo está parado</h2><p class="muted">Reanuda cuando quieras.</p><button class="btn primary big" data-a="resume" style="max-width:360px">Reanudar</button><button class="btn ghost" data-a="quitok">Terminar sesión</button></div>`;
+}
+function resumeRun() {
+  if (!run || !run.paused) return;
+  const gap = Date.now() - run.pausedAt, b = run.cur;
+  run.paused = false; run.lock = run.wasLock; closeModal();
+  if (run.typingWas) { run.typingSince = Date.now(); run.typingWas = false; }
+  if (b) { b.start += gap; b.deadline += gap; }
+  run.timers.forEach(arm);
+  if (b && run.item && b.type === 'listen' && run.item.audio && !run.lock) playItem();
+  else if (b && b.skill === 'digitsear' && run.dt && run.dt.phase === 'show') digitsSpeak();
+}
+
+function setStage(html, cls = '') { const s = $('stage'); if (!s) return; s.className = cls; s.innerHTML = html; }
+function flashStage(c) { const s = $('stage'); if (!s) return; s.classList.remove('ok', 'bad'); if (c) s.classList.add(c); }
+
+function startSession() {
+  primeTTS();
+  run = {plan:makePlan(), i:-1, elapsed:0, carry:0, timers:new Set(), recs:[], cur:null, lock:true, interval:null, startedAt:Date.now(), hiddenAt:0, tok:0, used:new Set(), paused:false, pausedAt:0, wasLock:true, lastLine:''};
+  view = 'session';
+  $('tabs').classList.add('hide');
+  screen.innerHTML = `<div class="shead"><button class="x" data-a="pause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><div class="blk" id="blk"></div><span class="badge hide" id="badge"></span><div class="clock" id="clock">${fmtT(TOTAL)}</div></div><div class="bar"><i id="barfill"></i></div><div id="stage"></div>`;
+  run.interval = setInterval(tick, 200);
+  nextBlock();
+}
+function nextBlock() {
+  clearTimers(); stopSpeech();
+  run.i++; run.cur = null; run.lock = true; run.tok++;
+  if (run.i >= run.plan.length) return finishSession(false);
+  const b = run.plan[run.i], info = introInfo(b);
+  $('blk').textContent = run.i === 0 ? 'Preparado' : 'Descanso';
+  const prev = run.lastLine ? `<div class="card small"><b>Bloque anterior</b><div class="muted">${esc(run.lastLine)}</div></div>` : '';
+  setStage(`<div class="intro"><div class="eyebrow">Bloque ${run.i + 1} de ${run.plan.length} · ${fmtT(b.budget + run.carry)}</div>${prev}<h2>${esc(blockTitle(b))}</h2><p>${esc(info.what)}</p><p class="why">${esc(info.why)}</p><p class="small muted">Descansa lo que quieras: el tiempo no corre hasta que pulses Empezar.</p><button class="btn primary big" data-a="begin">Empezar</button></div>`);
+}
+function introInfo(b) {
+  const k = b.skill;
+  if (b.type === 'cards') return {what:'Recuerda la respuesta antes de darle la vuelta a la tarjeta y valora lo bien que la sabías.', why:'Recuperar activamente y espaciar los repasos es lo que mejor consolida lo aprendido.'};
+  if (b.type === 'calc') return {what:'Operaciones mezcladas: sumas, multiplicaciones, porcentajes, cadenas, estimaciones y series, una detrás de otra. Resuelve de cabeza; si no lo sabes, pulsa «No sé».', why:'Tras un fallo verás una estrategia: descomponer, compensar o calcular de izquierda a derecha.'};
+  if (b.type === 'listen') return {what:LBLK[b.skill].what, why:LBLK[b.skill].why};
+  if (k === 'digits') return {what:'Memoriza la serie de dígitos y escríbela. A veces te pedirá el orden inverso. Puedes volver a verla una vez.', why:'Agrupa en bloques de 2 o 3 cifras y dales ritmo. Es la técnica de los especialistas.'};
+  if (k === 'digitsear') return {what:'Escucha la serie de dígitos en inglés y escríbela. A veces te pedirá el orden inverso. Puedes volver a oírla una vez.', why:'Agrupa en bloques de 2 o 3 cifras. Además trabajas el oído en inglés.'};
+  if (k === 'spatial') return {what:'Observa en qué orden se iluminan las casillas y repítelo tocándolas.', why:'Crea una ruta o dibuja una figura mentalmente en vez de memorizar casillas sueltas.'};
+  const n = nFromRating();
+  return {what:`Pulsa «Igual» cuando la letra sea la misma que la de hace ${n} ${n === 1 ? 'letra' : 'letras'}. Las primeras solo memorízalas.`, why:'Trabaja la actualización continua de la memoria de trabajo. Mejora esta tarea; su efecto en otras es dudoso.'};
+}
+function beginBlock() {
+  if (!run || run.cur || run.i >= run.plan.length) return;
+  const b = run.plan[run.i];
+  b.start = Date.now(); b.budgetMs = (b.budget + run.carry) * 1000; run.carry = 0; b.deadline = b.start + b.budgetMs;
+  run.cur = b; run.lock = false;
+  if (b.type === 'cards') cardsStart(b);
+  else if (b.type === 'calc' || b.type === 'listen') itemStart(b);
+  else if (b.skill === 'digits' || b.skill === 'digitsear') digitsStart(b);
+  else if (b.skill === 'spatial') spatialStart(b);
+  else nbackStart(b);
+}
+function tick() {
+  if (!run || run.paused || run.typingSince) return;
+  const b = run.cur, t = Date.now(), used = b ? t - b.start : 0, total = run.elapsed + used;
+  const c = $('clock'); if (c) c.textContent = fmtT((TOTAL * 1000 - total) / 1000);
+  const f = $('barfill'); if (f) f.style.width = Math.min(100, total / (TOTAL * 10)) + '%';
+  if (b && t >= b.deadline) endBlock();
+}
+function closeBlock(b, full) {
+  run.lock = true; run.tok++; clearTimers(); stopSpeech();
+  const frozen = run.typingSince ? Date.now() - run.typingSince : 0; run.typingSince = 0; run.typingWas = false;
+  const now = run.paused ? run.pausedAt : Date.now();
+  const used = Math.min(now - frozen - b.start, b.budgetMs);
+  run.elapsed += used; if (full) run.carry = Math.max(0, (b.budgetMs - used) / 1000);
+  const recs = finalizeBlock(b); run.recs.push(...recs); run.lastLine = blockLine(recs);
+  run.cur = null;
+}
+function endBlock() { const b = run.cur; if (!b) return; closeBlock(b, true); save(); nextBlock(); }
+function endBlock0() { const b = run.cur; if (b) closeBlock(b, false); }
+function blockLine(recs) {
+  if (!recs.length) return '';
+  const r0 = recs[0];
+  if (r0.type === 'cards') return `${r0.n} tarjetas repasadas · ${r0.again} falladas`;
+  if (r0.skill === 'nback') return `${r0.hit} % de aciertos y ${r0.fa} % de falsas alarmas`;
+  if (r0.type === 'mem') return `${r0.ok}/${r0.n} series correctas`;
+  return `${recs.reduce((a, r) => a + r.ok, 0)}/${recs.reduce((a, r) => a + r.n, 0)} aciertos`;
+}
+function finalizeBlock(b) {
+  const out = [];
+  if (b.type === 'cards') {
+    const r = run.cs; if (!r || !r.n) return out;
+    const r0 = S.skill.vocab, d = applyDelta('vocab', (r.n - r.again) / r.n, clamp(1 + (r.easy / r.n - 0.2), 0.5, 1.5), r.n, 0.85);
+    out.push({type:'cards', skill:'vocab', n:r.n, again:r.again, news:r.news, r0, r1:S.skill.vocab, d, fails:r.fails || []}); S.last.vocab = Date.now();
+  } else if (b.type === 'calc' || b.type === 'listen') {
+    const per = (run.cs && run.cs.per) || {};
+    for (const k of Object.keys(per)) {
+      const r = per[k]; if (!r.n) continue;
+      const med = median(r.times), r0 = S.skill[k];
+      const d = applyDelta(k, r.ok / r.n, clamp(targetMs(k) / Math.max(1, med), 0.5, 1.5), r.n, 0.8, 4);
+      out.push({type:b.type, skill:k, n:r.n, ok:r.ok, med:Math.round(med), r0, r1:S.skill[k], d, fails:r.fails || []}); S.last[k] = Date.now();
+    }
+  } else if (b.skill === 'nback') {
+    const nb = run.nb, sc = nb ? nb.trials.filter(t => t.scored) : []; if (!sc.length) return out;
+    const tg = sc.filter(t => t.target), nt = sc.filter(t => !t.target);
+    const hit = tg.length ? tg.filter(t => t.resp).length / tg.length : 0, fa = nt.length ? nt.filter(t => t.resp).length / nt.length : 0;
+    const r0 = S.skill.nback, d = applyDelta('nback', hit - fa, 1, sc.length, 0.6);
+    out.push({type:'mem', skill:'nback', n:sc.length, nb:nb.n, hit:Math.round(hit * 100), fa:Math.round(fa * 100), r0, r1:S.skill.nback, d}); S.last.nback = Date.now();
+  } else {
+    const m = run.md; if (!m || !m.trials.length) return out;
+    const k = b.skill, ok = m.trials.filter(t => t.ok), r0 = S.skill[k], d = applyDelta(k, ok.length / m.trials.length, 1, m.trials.length, 0.75);
+    out.push({type:'mem', skill:k, n:m.trials.length, ok:ok.length, best:Math.max(0, ...ok.map(t => t.len)), r0, r1:S.skill[k], d}); S.last[k] = Date.now();
+  }
+  return out;
+}
+function finishSession(quit) {
+  clearInterval(run.interval); clearTimers(); stopSpeech();
+  const partial = run.recs.length > 0;
+  if (partial) { S.sessions.push({day:today(), ts:Date.now(), dur:Math.round(run.elapsed / 1000), recs:run.recs}); }
+  compactMonths(); save();
+  const recs = run.recs, dur = Math.round(run.elapsed / 1000);
+  run = null; view = 'summary';
+  $('tabs').classList.add('hide');
+  screen.innerHTML = summaryHTML(recs, dur, quit);
+}
+const recName = r => r.type === 'cards' ? 'Tarjetas de inglés' : SK[r.skill].name;
+function recDet(r) {
+  if (r.type === 'cards') return `${r.n} repasadas · ${r.news} nuevas · ${r.again} falladas`;
+  if (r.skill === 'nback') return `${r.nb}-back · ${r.hit} % de aciertos · ${r.fa} % de falsas alarmas`;
+  if (r.type === 'mem') return `${r.ok}/${r.n} series correctas${r.best ? ' · mejor: ' + r.best : ''}`;
+  return `${r.ok}/${r.n} aciertos (${Math.round(r.ok / r.n * 100)} %) · ${(r.med / 1000).toFixed(1)} s por respuesta`;
+}
+function summaryHTML(recs, dur, quit) {
+  const si = streakInfo();
+  const lines = recs.map(r => {
+    const nm = recName(r), [tag, cls] = tomorrowTag(r.d), det = recDet(r);
+    return `<div class="it"><div class="grow"><b>${esc(nm)}</b><div class="small muted">${esc(det)}</div><div class="tomorrow ${cls}">${tag}</div></div></div>`;
+  }).join('') || '<div class="it"><div class="grow muted">No llegaste a completar ningún bloque.</div></div>';
+  return `<div class="pad">
+    <div class="hello"><div class="eyebrow">${quit ? 'Sesión interrumpida' : 'Sesión completada'}</div><h1>${quit ? 'Hasta la próxima.' : 'Hecho. Hasta mañana.'}</h1></div>
+    <div class="stats"><div class="stat"><b>${fmtT(dur)}</b><span>tiempo activo</span></div><div class="stat"><b>${si.streak}</b><span>racha (días)</span></div><div class="stat"><b>${si.total}</b><span>días totales</span></div></div>
+    <div class="card plan">${lines}</div>
+    <button class="btn primary big" data-a="home">Volver</button>
+  </div>`;
+}
+
+/* ---------- Registro (calendario) ---------- */
+const logState = {ym:null, sel:null};
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const ymName = ym => { const [y, m] = ym.split('-').map(Number); return MESES[m - 1] + ' ' + y; };
+const ymShift = (ym, k) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+const dayLabel = d => new Date(d * 864e5).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
+const trend = r => { const x = Math.floor(r.r1) - Math.floor(r.r0), d = r.r1 - r.r0; return d > 0.15 ? `<span class="tr-up">▲ nivel ${Math.floor(r.r0)} → ${Math.floor(r.r1)}</span>` : d < -0.15 ? `<span class="tr-down">▼ nivel ${Math.floor(r.r0)} → ${Math.floor(r.r1)}</span>` : `nivel ${Math.floor(r.r1)}`; };
+function monthSummaryHTML(ym, m, live) {
+  const [y, mo] = ym.split('-').map(Number), nDays = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const t0 = Math.floor(Date.UTC(y, mo - 1, 1) / 864e5), elapsed = live ? Math.min(nDays, today() - t0 + 1) : nDays;
+  const trained = Object.keys(m.d).length, mins = Math.round(m.sec / 60);
+  const rows = Object.keys(SK).filter(k => m.sk[k]).map(k => {
+    const e = m.sk[k], nm = SK[k].grp === 'cards' ? 'Tarjetas de inglés' : SK[k].name; let det;
+    if (SK[k].grp === 'cards') det = `${e.n} repasadas · ${e.news} nuevas · ${Math.round(e.ok / Math.max(1, e.n) * 100)} % recordadas`;
+    else if (k === 'nback') det = `${Math.round(e.hs / Math.max(1, e.n))} % de aciertos · ${Math.round(e.fs / Math.max(1, e.n))} % de falsas alarmas`;
+    else if (SK[k].grp === 'mem') det = `${e.ok}/${e.n} series correctas · mejor: ${e.best}`;
+    else det = `${Math.round(e.ok / Math.max(1, e.n) * 100)} % de aciertos (${e.n} ejercicios) · ${(e.t / Math.max(1, e.n) / 1000).toFixed(1)} s por respuesta`;
+    return `<div class="logrec"><b>${esc(nm)}</b><div class="small muted">${esc(det)}</div><div class="small muted">${trend(e)}</div></div>`;
+  }).join('');
+  const miss = Object.keys(m.miss).sort((a, b) => m.miss[b] - m.miss[a]).slice(0, 8);
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow">Resumen de ${esc(ymName(ym))}</div><span class="badge ${live ? 'live' : ''}">${live ? 'En curso · registro completo' : 'Compactado'}</span></div>
+    <div class="stats" style="margin-top:10px"><div class="stat"><b>${trained}/${elapsed}</b><span>días entrenados</span></div><div class="stat"><b>${m.ses}</b><span>sesiones</span></div><div class="stat"><b>${mins}</b><span>minutos</span></div></div>
+    ${rows || '<p class="small muted" style="margin-top:10px">Sin entrenamientos este mes.</p>'}
+    ${miss.length ? `<div class="logrec"><b>Lo que más has fallado</b>${miss.map(k => `<div class="small muted">${esc(k)}${m.miss[k] > 1 ? ' ×' + m.miss[k] : ''}</div>`).join('')}</div>` : ''}
+    ${live ? '' : '<p class="small muted" style="margin-top:8px">El detalle de cada día se borró al terminar el mes; solo se conserva este resumen y qué días entrenaste.</p>'}
+  </div>`;
+}
+function dayDetailHTML(d, ym, live) {
+  const head = `<div class="eyebrow" style="text-transform:none;letter-spacing:.02em;font-size:14px">${esc(dayLabel(d).replace(/^./, c => c.toUpperCase()))}</div>`;
+  if (live) {
+    const ss = S.sessions.filter(x => x.day === d);
+    if (!ss.length) return `<div class="card" id="daydet">${head}<p class="muted" style="margin-top:6px">${d > today() ? 'Día futuro.' : 'Sin entrenamiento este día.'}</p></div>`;
+    return `<div class="card" id="daydet">${head}${ss.map(x => `<div style="margin-top:8px"><b>${new Date(x.ts).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}</b> <span class="muted small">· ${fmtT(x.dur)} activos</span>${x.recs.map(r => {
+      const f = (r.fails || []).map(a => `<div>${esc(a[0])} → <b>${esc(a[1])}</b>${a[2] && a[2] !== '—' ? ' (tú: ' + esc(a[2]) + ')' : ''}</div>`).join('');
+      return `<div class="logrec"><b>${esc(recName(r))}</b><div class="small muted">${esc(recDet(r))}</div><div class="small muted">Nivel ${r.r0.toFixed(1)} → ${r.r1.toFixed(1)}</div>${f ? `<details><summary>Fallos (${r.fails.length})</summary>${f}</details>` : ''}</div>`;
+    }).join('')}</div>`).join('')}</div>`;
+  }
+  const e = (S.months[ym] || {d:{}}).d[d];
+  return `<div class="card" id="daydet">${head}<p style="margin-top:6px">${e ? `${e[0]} ${e[0] === 1 ? 'sesión' : 'sesiones'} · ${Math.round(e[1] / 60)} min` : 'Sin entrenamiento este día.'}</p><p class="small muted">Este mes ya está compactado: el detalle del día se borró y queda el resumen mensual.</p></div>`;
+}
+function logHTML() {
+  const cur = curYM(); if (!logState.ym) logState.ym = cur;
+  const ym = logState.ym, live = ym === cur;
+  const m = live ? buildMonth(S.sessions.filter(x => ymOf(x.day) === ym)) : S.months[ym] || buildMonth([]);
+  const keys = Object.keys(S.months).concat(S.sessions.map(x => ymOf(x.day)), [cur]).sort(), minYM = keys[0];
+  const [y, mo] = ym.split('-').map(Number), t0 = Math.floor(Date.UTC(y, mo - 1, 1) / 864e5), nDays = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const off = (new Date(t0 * 864e5).getUTCDay() + 6) % 7, t = today();
+  if (logState.sel == null && live) logState.sel = t;
+  let cells = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(l => `<span class="wd">${l}</span>`).join('') + '<i></i>'.repeat(off);
+  for (let i = 1; i <= nDays; i++) { const d = t0 + i - 1; cells += `<button data-a="logday" data-v="${d}" class="${m.d[d] ? 'on' : ''} ${d === t ? 'today' : ''} ${d === logState.sel ? 'sel' : ''} ${d > t ? 'fut' : ''}" aria-label="${esc(dayLabel(d))}${m.d[d] ? ', entrenado' : ''}">${i}</button>`; }
+  return `<div class="pad">
+    <h1 style="font-size:30px">Registro</h1>
+    <div class="calhead"><button data-a="lognav" data-v="-1" aria-label="Mes anterior" ${ym <= minYM ? 'disabled' : ''}>‹</button><h2>${esc(ymName(ym))}</h2><button data-a="lognav" data-v="1" aria-label="Mes siguiente" ${live ? 'disabled' : ''}>›</button></div>
+    <div class="cal" role="group" aria-label="Calendario">${cells}</div>
+    ${logState.sel != null ? dayDetailHTML(logState.sel, ym, live) : '<p class="small muted" style="text-align:center">Toca un día para ver su registro.</p>'}
+    ${monthSummaryHTML(ym, m, live)}
+    <p class="small muted">El mes en curso guarda todo el detalle de cada día. Al empezar un mes nuevo, el anterior se compacta en un resumen (niveles, aciertos, tiempos y lo más fallado) y se borra el detalle diario.</p>
+  </div>`;
+}
+
+/* ---------- Teclados ---------- */
+function keypadHTML() {
+  const ks = ['1','2','3','4','5','6','7','8','9','bs','0','ok'];
+  return `<div class="keypad">${ks.map(k => k === 'bs' ? `<button data-a="k" data-v="bs" aria-label="Borrar">⌫</button>` : k === 'ok' ? `<button class="k-ok" data-a="k" data-v="ok" aria-label="Aceptar">✓</button>` : `<button data-a="k" data-v="${k}">${k}</button>`).join('')}</div>`;
+}
+function kbdHTML() {
+  const row = s => `<div class="kr">${s.split('').map(c => `<button data-a="k" data-v="${c}">${c}</button>`).join('')}</div>`;
+  return `<div class="kbd">${row('qwertyuiop')}${row('asdfghjklñ')}<div class="kr">${'zxcvbnm'.split('').map(c => `<button data-a="k" data-v="${c}">${c}</button>`).join('')}<button class="wide2" data-a="k" data-v="bs" aria-label="Borrar">⌫</button></div><div class="kr"><button class="wide" data-a="k" data-v="sp">espacio</button><button class="k-ok" data-a="k" data-v="ok" aria-label="Aceptar">✓</button></div></div>`;
+}
+function startTyping(it) {
+  if (!it.tFirst) it.tFirst = Date.now();
+  if (!run.typingSince) { run.typingSince = Date.now(); const f = $('fb'); if (f && !f.textContent) { f.className = 'fb'; f.innerHTML = '<span class="muted small">El reloj está parado mientras escribes</span>'; } }
+}
+function onKey(k) {
+  if (!run || !run.cur || run.lock) return;
+  const b = run.cur;
+  if (b.type === 'calc' || b.type === 'listen') {
+    const it = run.item; if (!it || (it.kind !== 'num' && it.kind !== 'txt')) return;
+    if (k === 'ok') { if (it.typed !== '') itemSubmit(it.kind === 'num' ? parseInt(it.typed, 10) : it.typed); return; }
+    if (k === 'bs') it.typed = it.typed.slice(0, -1);
+    else if (it.kind === 'num') { if (!/^\d$/.test(k)) return; if (it.typed.length < 7) it.typed += k; }
+    else if (k === 'sp') { if (it.typed && !it.typed.endsWith(' ')) it.typed += ' '; }
+    else if (/^[a-zñ]$/.test(k) && it.typed.length < 120) it.typed += k;
+    else return;
+    if (it.kind === 'txt') startTyping(it);
+    const a = $('ans'); if (a) { a.textContent = it.typed || '\u00a0'; a.classList.toggle('sm', it.typed.length > 22); }
+    if (it.kind === 'num' && it.typed === String(it.answer)) itemSubmit(it.answer);
+    else if (it.kind === 'txt' && it.auto && normEn(it.typed) === it.exp) itemSubmit(it.typed);
+  } else if (b.type === 'mem' && (b.skill === 'digits' || b.skill === 'digitsear')) {
+    const d = run.dt; if (!d || d.phase !== 'input' || !/^(\d|bs|ok)$/.test(k)) return;
+    if (k === 'bs') d.typed = d.typed.slice(0, -1);
+    else if (k === 'ok') { if (d.typed.length) digitsEval(); return; }
+    else if (d.typed.length < d.seq.length) d.typed += k;
+    drawSlots();
+    if (d.typed.length === d.seq.length) digitsEval();
+  }
+}
+
+/* ---------- Bloque: tarjetas ---------- */
+function cardsStart() {
+  const cq = cardQueue();
+  const items = cq.due.map(c => ({card:c, isNew:false})).concat(cq.fresh.map(c => ({card:c, isNew:true})));
+  run.cs = {n:0, again:0, news:0, easy:0, q:items.map(it => Object.assign(it, {firstDone:false, requeues:0, rev:S.settings.dir === 'rev' || (S.settings.dir === 'mix' && Math.random() < 0.5)}))};
+  cardShow(false);
+}
+function cardShow(revealed) {
+  const q = run.cs.q;
+  if (!q.length) return endBlock();
+  const it = q[0], c = it.card, t = today(), st = S.cards[c.id];
+  const front = it.rev ? c.back : c.front, back = it.rev ? c.front : c.back;
+  const tags = `<span class="tag ${it.isNew ? 'sun' : ''}">${it.isNew ? 'Nueva' : DECK_NAME[c.deck]}</span>`;
+  const spk = TTS.ok && c.deck === 'en' ? `<button class="spk" data-a="sayc" aria-label="Escuchar en inglés">${SPK_SVG}<span>Escuchar</span></button>` : '';
+  if (!revealed) setStage(`<div class="fc">${tags}<div class="front">${esc(front)}</div><div class="qsub">Intenta recordarla antes de mostrar</div></div><button class="showbtn" data-a="reveal">Mostrar respuesta</button>`);
+  else {
+    const iv = g => fmtInt(nextState(st, g, t).int), lab = ['Otra vez', 'Difícil', 'Bien', 'Fácil'];
+    setStage(`<div class="fc">${tags}<div class="front">${esc(front)}</div><div class="back">${esc(back)}</div>${spk}</div><div class="grades">${[0,1,2,3].map(g => `<button class="g${g}" data-a="grade" data-v="${g}">${lab[g]}<small>${it.firstDone ? '' : iv(g)}</small></button>`).join('')}</div>`);
+  }
+}
+function cardGrade(g) {
+  const cs = run.cs, it = cs.q.shift(), t = today();
+  if (!it.firstDone) {
+    it.firstDone = true; cs.n++;
+    if (it.isNew) { cs.news++; S.newToday = S.newToday.day === t ? {day:t, n:S.newToday.n + 1} : {day:t, n:1}; }
+    if (g === 0) { cs.again++; (cs.fails = cs.fails || []).length < 10 && cs.fails.push([it.card.front, it.card.back, '—']); } else if (g === 3) cs.easy++;
+    S.cards[it.card.id] = nextState(S.cards[it.card.id], g, t);
+  }
+  if (g === 0 && it.requeues < 2) { it.requeues++; cs.q.splice(Math.min(cs.q.length, 3), 0, it); }
+  cardShow(false);
+}
+
+/* ---------- Bloques de cálculo y de oído (ejercicios con respuesta) ---------- */
+function itemStart(b) { run.cs = {per:{}}; run.used = new Set(); run.bag = []; run.prevSk = null; itemNext(); }
+function nextSkill() {
+  const pool = run.cur.type === 'listen' ? LBLK[run.cur.skill].pool : CALCS;
+  if (!run.bag.length) { run.bag = shuffle(pool); if (run.bag[0] === run.prevSk) run.bag.push(run.bag.shift()); }
+  run.prevSk = run.bag.shift(); return run.prevSk;
+}
+function itemNext() {
+  if (!run || !run.cur) return;
+  run.lock = false; flashStage('');
+  const k = nextSkill(), it = run.cur.type === 'listen' ? genListen(k) : genCalc(k);
+  run.typingSince = 0; it.skill = k; it.typed = ''; it.t00 = Date.now(); it.t0 = it.audio ? 0 : it.t00; it.replays = 0; run.item = it;
+  itemDraw();
+  if (it.audio) playItem();
+}
+function itemDraw() {
+  const it = run.item;
+  let top = `<div class="qsub">${esc(it.sub || ' ')}</div>`;
+  if (it.audio) {
+    top += `<button class="spk" id="spk" data-a="replay">${SPK_SVG}<span id="spklab">Escuchando…</span></button>`;
+    if (it.shown) top += `<div class="q long" style="font-size:30px">${esc(it.shown)}</div>`;
+    if (it.hint) top += `<div class="small muted">${esc(it.hint)}</div>`;
+  } else top += `<div class="q ${it.q.length > 22 ? 'long' : ''}" id="qtxt">${esc(it.q)}</div>`;
+  if (it.kind === 'num') top += '<div class="ans" id="ans"> </div>';
+  if (it.kind === 'txt') top += '<div class="ans txt" id="ans"> </div>';
+  const wrap = `<div class="qwrap">${top}<div class="fb" id="fb"></div></div>`;
+  if (it.kind === 'num') setStage(wrap + `<button class="skip" data-a="dunno">No sé</button>` + keypadHTML());
+  else if (it.kind === 'txt') setStage(wrap + `<button class="skip" data-a="dunno">No sé</button>` + kbdHTML());
+  else setStage(wrap + `<div class="opts ${typeof it.options[0] === 'string' ? 'txt' : ''}">${it.options.map((o, i) => `<button data-a="opt" data-v="${i}">${esc(typeof o === 'number' ? fnum(o) : o)}</button>`).join('')}</div>`);
+}
+function setSpk(on) {
+  const b = $('spk'), l = $('spklab'); if (!b || !l) return;
+  const it = run.item; b.classList.toggle('on', on);
+  if (on) { l.textContent = 'Escuchando…'; b.disabled = true; return; }
+  const left = it.maxRep - it.replays;
+  b.disabled = left <= 0; l.textContent = left <= 0 ? 'Sin más repeticiones' : it.maxRep >= 99 ? 'Repetir' : `Repetir (${left})`;
+}
+function playItem() {
+  const it = run.item, tok = ++run.tok;
+  setSpk(true);
+  say(it.speak, it.rate).then(() => { if (!run || run.tok !== tok || run.item !== it) return; it.t0 = Date.now(); setSpk(false); });
+}
+function replay() {
+  const it = run && run.item; if (!it || !it.audio || run.lock || it.replays >= it.maxRep) return;
+  it.replays++; playItem();
+}
+function itemSubmit(val, skip) {
+  if (!run || !run.cur || run.lock) return;
+  const it = run.item, cs = run.cs, now = Date.now();
+  if (run.typingSince) { const g = now - run.typingSince; run.cur.start += g; run.cur.deadline += g; run.typingSince = 0; }
+  const ok = !skip && (it.kind === 'txt' ? it.check(val) : val === it.answer);
+  run.lock = true; run.tok++; stopSpeech();
+  const pk = cs.per[it.skill] || (cs.per[it.skill] = {n:0, ok:0, times:[]});
+  pk.n++; if (ok) pk.ok++;
+  const tEnd = it.kind === 'txt' && it.tFirst ? Math.min(it.tFirst, now) : now;
+  pk.times.push(Math.max(300, tEnd - (it.t0 || it.t00)));
+  const fb = $('fb'), shown = it.answerText != null ? it.answerText : (it.kind === 'mc' && typeof it.answer === 'number' ? fnum(it.answer) : it.answer);
+  if (!ok && (pk.fails = pk.fails || []).length < 10) pk.fails.push([String(it.audio ? it.speak : it.q).slice(0, 90), String(shown).slice(0, 90), skip ? '—' : String(val).slice(0, 90)]);
+  const tipHtml = it.tip ? `<div class="small muted" style="margin-top:4px">${esc(it.tip)}</div>` : '';
+  if (ok) {
+    flashStage('ok');
+    if (it.manual && fb) { fb.className = 'fb good'; fb.innerHTML = `Bien${tipHtml}`; after(1500, itemNext); } else after(260, itemNext);
+    return;
+  }
+  flashStage('bad');
+  if (fb) { fb.className = 'fb bad'; fb.innerHTML = `${it.manual ? 'Mal. ' : ''}Era <b>${esc(shown)}</b>${tipHtml}`; }
+  if (it.kind === 'mc') document.querySelectorAll('.opts button').forEach(bn => { const o = it.options[+bn.dataset.v]; if (o === it.answer) bn.classList.add('right'); else if (o === val) bn.classList.add('wrong'); });
+  const sp = $('spk'); if (sp) { sp.disabled = true; sp.classList.remove('on'); }
+  after(it.tip || it.manual ? 2800 : 1700, itemNext);
+}
+
+/* ---------- Bloque: memoria · dígitos (vista y oído) ---------- */
+function digitsStart() { run.md = {trials:[]}; digitsTrial(); }
+function digitsTrial() {
+  if (!run || !run.cur) return;
+  run.lock = false; flashStage('');
+  const sk = run.cur.skill, L = levelOf(sk), span = 2 + L, rev = L >= 4 && Math.random() < 0.25, seq = [];
+  while (seq.length < span) { const d = ri(0, 9); if (seq[seq.length - 1] !== d) seq.push(d); }
+  run.dt = {seq, rev, typed:'', phase:'show', replayed:false};
+  digitsPresent();
+}
+function digitsPresent() {
+  const d = run.dt, ear = run.cur.skill === 'digitsear', span = d.seq.length;
+  d.phase = 'show'; d.typed = '';
+  const sub = `${d.rev ? 'Luego, al revés' : 'Luego, en orden'} · ${span} dígitos`;
+  if (!ear) {
+    setStage(`<div class="qwrap"><div class="qsub">${sub}</div><div class="bigdigit" id="bd">\u00a0</div><div class="fb small muted">Agrupa de 2 en 2 o de 3 en 3</div></div>`);
+    d.seq.forEach((x, i) => { after(700 + i * 850, () => { const e = $('bd'); if (e) e.textContent = x; }); after(700 + i * 850 + 620, () => { const e = $('bd'); if (e) e.textContent = '\u00a0'; }); });
+    after(700 + span * 850, digitsInput);
+  } else {
+    setStage(`<div class="qwrap"><div class="qsub">${sub}</div><div class="spk on" style="pointer-events:none">${SPK_SVG}<span>Escucha</span></div><div class="fb small muted">Agrupa de 2 en 2 o de 3 en 3</div></div>`);
+    digitsSpeak();
+  }
+}
+function digitsSpeak() {
+  const d = run.dt, tok = ++run.tok; let i = 0;
+  const step = () => {
+    if (!run || run.tok !== tok) return;
+    if (i >= d.seq.length) { digitsInput(); return; }
+    const dig = d.seq[i++];
+    say(ONES[dig], 0.95).then(() => { if (run && run.tok === tok) after(160, step); });
+  };
+  after(600, step);
+}
+function digitsInput() {
+  const d = run.dt, ear = run.cur.skill === 'digitsear'; d.phase = 'input';
+  const rb = d.replayed ? '' : `<button class="skip" data-a="drep">${ear ? 'Escuchar otra vez' : 'Ver otra vez'} (solo 1 vez)</button>`;
+  setStage(`<div class="qwrap"><div class="qsub">${d.rev ? 'Escríbela al revés' : 'Escríbela en orden'}</div><div class="slots" id="slots"></div><div class="fb" id="fb"></div></div>${rb}` + keypadHTML());
+  drawSlots();
+}
+function digitsReplay() {
+  const d = run && run.dt; if (!d || d.phase !== 'input' || d.replayed || run.lock) return;
+  d.replayed = true; digitsPresent();
+}
+function drawSlots() {
+  const d = run.dt, e = $('slots'); if (!e) return;
+  e.innerHTML = d.seq.map((_, i) => `<span class="${i < d.typed.length ? 'f' : ''}">${i < d.typed.length ? d.typed[i] : ''}</span>`).join('');
+}
+function digitsEval() {
+  const d = run.dt, m = run.md; run.lock = true; d.phase = 'done';
+  const exp = (d.rev ? d.seq.slice().reverse() : d.seq).join(''), ok = d.typed === exp;
+  m.trials.push({len:d.seq.length, ok, rev:d.rev, rep:d.replayed});
+  flashStage(ok ? 'ok' : 'bad');
+  const fb = $('fb'); if (fb) { fb.className = 'fb ' + (ok ? 'good' : 'bad'); fb.innerHTML = ok ? 'Correcto' : `Era <b>${exp.split('').join(' ')}</b>`; }
+  after(ok ? 650 : 1900, digitsTrial);
+}
+
+/* ---------- Bloque: memoria · espacial ---------- */
+function spatialStart() { run.md = {trials:[]}; spatialTrial(); }
+function spatialTrial() {
+  if (!run || !run.cur) return;
+  run.lock = false; flashStage('');
+  const len = Math.min(9, 2 + levelOf('spatial')), n = len <= 4 ? 3 : 4, cells = n * n, seq = [];
+  while (seq.length < len) { const c = ri(0, cells - 1); if (!seq.includes(c)) seq.push(c); }
+  run.st = {seq, n, pos:0, phase:'show'};
+  let h = ''; for (let i = 0; i < cells; i++) h += `<button data-a="cell" data-v="${i}" id="c${i}" aria-label="Casilla ${i + 1}"></button>`;
+  setStage(`<div class="qwrap"><div class="qsub" id="ssub">Observa · ${len} casillas</div><div class="grid" style="grid-template-columns:repeat(${n},1fr)">${h}</div><div class="fb" id="fb"></div></div>`);
+  seq.forEach((c, i) => { after(700 + i * 800, () => { const e = $('c' + c); if (e) e.classList.add('lit'); }); after(700 + i * 800 + 520, () => { const e = $('c' + c); if (e) e.classList.remove('lit'); }); });
+  after(700 + len * 800, () => { run.st.phase = 'input'; const e = $('ssub'); if (e) e.textContent = 'Repite el mismo orden'; });
+}
+function spatialTap(c) {
+  if (!run || !run.cur || run.lock) return;
+  const s = run.st; if (!s || s.phase !== 'input') return;
+  const el = $('c' + c);
+  if (c === s.seq[s.pos]) { if (el) el.classList.add('hit'); s.pos++; if (s.pos === s.seq.length) spatialEnd(true); }
+  else { if (el) el.classList.add('miss'); spatialEnd(false); }
+}
+function spatialEnd(ok) {
+  const s = run.st, m = run.md; run.lock = true; s.phase = 'done';
+  m.trials.push({len:s.seq.length, ok});
+  flashStage(ok ? 'ok' : 'bad');
+  const fb = $('fb'); if (fb) { fb.className = 'fb ' + (ok ? 'good' : 'bad'); fb.textContent = ok ? 'Correcto' : 'Ese no era. Mira el orden correcto.'; }
+  if (!ok) s.seq.forEach((c, i) => after(i * 380, () => { const e = $('c' + c); if (e) { e.classList.remove('hit', 'miss'); e.classList.add('lit'); after(300, () => e.classList.remove('lit')); } }));
+  after(ok ? 700 : 600 + s.seq.length * 380 + 500, spatialTrial);
+}
+
+/* ---------- Bloque: memoria · N-back ---------- */
+const NB_LETTERS = 'BCDFGHKLMNPRST'.split('');
+const nFromRating = () => { const r = S.skill.nback; return r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : 4; };
+function nbackStart() {
+  const n = nFromRating();
+  run.nb = {n, seq:[], trials:[], idx:-1, cur:null};
+  setStage(`<div class="qwrap"><div class="qsub" id="nbsub">${n}-back · pulsa «Igual» si coincide con la de hace ${n}</div><div class="bigletter" id="bl"> </div><div class="fb small muted" id="fb"></div></div><button class="nbbtn" data-a="nb">Igual</button>`);
+  after(500, nbackNext);
+}
+function nbackNext() {
+  const nb = run.nb; if (!nb) return;
+  if (nb.cur) nb.trials.push({target:nb.cur.target, resp:nb.cur.resp, scored:nb.idx >= nb.n});
+  nb.idx++;
+  const prev = nb.idx >= nb.n ? nb.seq[nb.idx - nb.n] : null;
+  const target = nb.idx >= nb.n && Math.random() < 0.3; let letter;
+  if (target) letter = prev; else { do { letter = pick(NB_LETTERS); } while (letter === prev || letter === nb.seq[nb.idx - 1]); }
+  nb.seq.push(letter); nb.cur = {letter, target, resp:false};
+  const e = $('bl'); if (e) { e.className = 'bigletter'; e.textContent = letter; }
+  const f = $('fb'); if (f) f.textContent = nb.idx < nb.n ? 'Solo memoriza' : ' ';
+  after(1100, () => { const x = $('bl'); if (x) x.textContent = ' '; });
+  after(2000, nbackNext);
+}
+function nbackTap() {
+  if (!run || !run.nb || !run.cur || run.lock) return;
+  const nb = run.nb, c = nb.cur;
+  if (!c || c.resp || nb.idx < nb.n) return;
+  c.resp = true;
+  const e = $('bl'); if (e) { e.textContent = c.letter; e.className = 'bigletter ' + (c.target ? 'hit' : 'fa'); }
+}
+
+/* ---------- Copia, importación y recordatorio ---------- */
+function downloadFile(name, text, mime) {
+  try { const u = URL.createObjectURL(new Blob([text], {type:mime})); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); return true; } catch (e) { return false; }
+}
+function copyText(text) { try { navigator.clipboard.writeText(text).then(() => toast('Copiado'), () => toast('No se pudo copiar: selecciona el texto')); } catch (e) { toast('No se pudo copiar: selecciona el texto'); } }
+function exportModal() { modal(`<h2>Copia de seguridad</h2><p class="small muted">Guarda este texto en un lugar seguro (Notas, correo). Para restaurar, usa Importar.</p><textarea id="bk" readonly>${esc(JSON.stringify(S))}</textarea><div class="acts"><button class="btn primary" data-a="bkcopy">Copiar</button><button class="btn" data-a="bkdl">Descargar</button><button class="btn ghost" data-a="mclose2">Cerrar</button></div>`); }
+function importModal() { modal(`<h2>Importar copia</h2><p class="small muted">Esto sustituye todo tu progreso actual.</p><textarea id="bi" placeholder="Pega aquí la copia de seguridad"></textarea><div class="field"><label for="bf">O elige un archivo</label><input type="file" id="bf" accept=".json,application/json,text/plain"></div><div class="acts"><button class="btn primary" data-a="bidone">Importar</button><button class="btn ghost" data-a="mclose2">Cancelar</button></div>`); }
+function doImport(text) {
+  try {
+    const o = JSON.parse(text);
+    if (!o || o.v !== 2 || !o.skill || !o.settings) throw new Error('formato');
+    S = fill(fresh(), o); pickVoice(); save(); closeModal(); go('settings'); toast('Copia importada');
+  } catch (e) { toast('El texto no es una copia válida (solo se aceptan copias de la v2)'); }
+}
+function icsText() {
+  const [hh, mm] = (S.settings.remind || '07:30').split(':'), d = new Date(), p = n => String(n).padStart(2, '0');
+  const ds = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${hh}${mm}00`, url = location.href.split('#')[0];
+  const endMin = (+hh * 60 + +mm + 10) % 1440, de = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(Math.floor(endMin / 60))}${p(endMin % 60)}00`;
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cinco Minutos//ES','BEGIN:VEVENT','UID:cinco-minutos-diario@local','DTSTAMP:' + ds,'DTSTART:' + ds,'DTEND:' + de,'RRULE:FREQ=DAILY','SUMMARY:Cinco Minutos: cálculo, inglés y memoria','DESCRIPTION:Abre la app: ' + url,'URL:' + url,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Cinco Minutos','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, v = el.dataset.v;
+  if (a === 'mclose') { if (e.target === el) closeModal(); return; }
+  switch (a) {
+    case 'tab': go(v); break;
+    case 'lognav': logState.ym = ymShift(logState.ym, +v); logState.sel = null; screen.innerHTML = logHTML(); screen.scrollTop = 0; break;
+    case 'logday': { logState.sel = +v; screen.innerHTML = logHTML(); const dd = $('daydet'); if (dd) dd.scrollIntoView({block:'nearest'}); break; }
+    case 'home': go('home'); break;
+    case 'start': startSession(); break;
+    case 'begin': beginBlock(); break;
+    case 'k': onKey(v); break;
+    case 'dunno': itemSubmit(null, true); break;
+    case 'opt': { const it = run && run.item; if (it) itemSubmit(it.options[+v]); break; }
+    case 'replay': replay(); break;
+    case 'reveal': cardShow(true); break;
+    case 'grade': cardGrade(+v); break;
+    case 'sayc': { const it = run && run.cs && run.cs.q[0]; if (it) say(it.card.front, 0.9); break; }
+    case 'cell': spatialTap(+v); break;
+    case 'nb': nbackTap(); break;
+    case 'voicetest': if (!TTS.ok) toast('No hay voz en inglés en este dispositivo'); else say('Hello. This is your English voice. Forty seven plus twenty six.', 0.9); break;
+    case 'pause': pauseRun(); break;
+    case 'resume': resumeRun(); break;
+    case 'drep': digitsReplay(); break;
+    case 'quitok': closeModal(); if (run) { if (run.cur) endBlock0(); finishSession(true); } break;
+    case 'mclose2': closeModal(); break;
+    case 'newdec': S.settings.newPerDay = Math.max(0, S.settings.newPerDay - 1); $('newn').textContent = S.settings.newPerDay; save(); break;
+    case 'newinc': S.settings.newPerDay = Math.min(20, S.settings.newPerDay + 1); $('newn').textContent = S.settings.newPerDay; save(); break;
+    case 'addcard': {
+      const f = $('cf').value.trim(), b = $('cb').value.trim();
+      if (!f || !b) { toast('Rellena anverso y reverso'); break; }
+      S.myCards.push({id:Date.now().toString(36) + ri(0, 999), front:f, back:b}); save(); go('settings'); toast('Tarjeta añadida'); break;
+    }
+    case 'mycards': modal(`<h2>Mis tarjetas</h2>${S.myCards.length ? S.myCards.map((c, i) => `<div class="mc"><div class="grow"><b>${esc(c.front)}</b><div class="small muted">${esc(c.back)}</div></div><button class="btn danger" style="min-height:40px;padding:0 12px" data-a="delcard" data-v="${i}">Borrar</button></div>`).join('') : '<p class="muted">Aún no has añadido ninguna.</p>'}<div class="acts"><button class="btn ghost" data-a="mclose2">Cerrar</button></div>`); break;
+    case 'delcard': { const c = S.myCards[+v]; if (c) { delete S.cards['my:' + c.id]; S.myCards.splice(+v, 1); save(); closeModal(); go('settings'); toast('Tarjeta borrada'); } break; }
+    case 'ics': if (downloadFile('cinco-minutos.ics', icsText(), 'text/calendar')) toast('Abre el archivo para añadirlo a Calendario'); else toast('Descarga no disponible en este navegador'); break;
+    case 'export': exportModal(); break;
+    case 'bkcopy': copyText($('bk').value); break;
+    case 'bkdl': if (!downloadFile('cinco-minutos-copia.json', $('bk').value, 'application/json')) toast('Descarga no disponible: usa Copiar'); break;
+    case 'import': importModal(); break;
+    case 'bidone': { const t = $('bi').value.trim(); if (t) doImport(t); else toast('Pega primero la copia'); break; }
+    case 'reset': modal(`<h2>¿Reiniciar todo?</h2><p class="small muted">Se borran niveles, tarjetas, historial y tus tarjetas propias. No se puede deshacer.</p><div class="acts"><button class="btn danger" data-a="resetok">Borrar todo</button><button class="btn ghost" data-a="mclose2">Cancelar</button></div>`); break;
+    case 'resetok': S = fresh(); pickVoice(); save(); closeModal(); go('settings'); toast('Progreso reiniciado'); break;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'bf' && el.files && el.files[0]) { const r = new FileReader(); r.onload = () => doImport(String(r.result)); r.readAsText(el.files[0]); return; }
+  const k = el.dataset && el.dataset.set; if (!k) return;
+  if (k === 'deck') S.settings.decks[el.dataset.v] = el.checked;
+  else if (k === 'dir') S.settings.dir = el.value;
+  else if (k === 'remind') S.settings.remind = el.value || '07:30';
+  else if (k === 'accent') { S.settings.accent = el.value; pickVoice(); }
+  else if (k === 'pace') S.settings.pace = el.value;
+  save();
+});
+document.addEventListener('keydown', e => {
+  if (!run || !run.cur) return;
+  const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+  const kc = /^[ñÑ]$/.test(e.key) ? e.key : (e.key.length === 1 ? stripAcc(e.key) : e.key);
+  if (/^[0-9]$/.test(kc) || /^[a-zA-ZñÑ]$/.test(kc)) onKey(kc.toLowerCase()); else if (e.key === ' ') { e.preventDefault(); onKey('sp'); } else if (e.key === 'Backspace') onKey('bs'); else if (e.key === 'Enter') onKey('ok');
+});
+document.addEventListener('visibilitychange', () => { if (run && document.hidden) pauseRun(); });
+
+/* ---------- Arranque ---------- */
+S = load(); compactMonths();
+initTTS(); pickVoice();
+go('home');
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+window.__t = {compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
+</script>
+</body>
+</html>
