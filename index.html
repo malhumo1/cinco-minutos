@@ -508,8 +508,10 @@ function totals() {
 // Resume sesiones (completas) en un registro mensual; con base, suma sobre un resumen anterior.
 function buildMonth(sessions, base) {
   const m = base ? JSON.parse(JSON.stringify(base)) : {d:{}, ses:0, sec:0, sk:{}, miss:{}};
+  m.ar = m.ar || {idioma:0, calculo:0, memoria:0};
   for (const x of sessions) {
     m.ses++; m.sec += x.dur || 0;
+    (x.blks || []).forEach(k => { if (k.a in m.ar) m.ar[k.a] += k.s; });
     const dd = m.d[x.day] || (m.d[x.day] = [0, 0]); dd[0]++; dd[1] += x.dur || 0;
     for (const r of x.recs || []) {
       const e = m.sk[r.skill] || (m.sk[r.skill] = {b:0, n:0, ok:0, t:0, best:0, again:0, news:0, hs:0, fs:0, r0:r.r0, r1:r.r1});
@@ -864,18 +866,38 @@ function setPalette(b) {
 }
 
 /* ---------- Plan de la sesión: 5 pruebas de 1 minuto ---------- */
+const AREAS = ['idioma', 'calculo', 'memoria'];
+const AREA_NAME = {idioma:'Idioma', calculo:'Cálculo', memoria:'Memoria'};
+const areaOf = b => b.type === 'calc' ? 'calculo' : b.type === 'mem' ? 'memoria' : 'idioma';
+// segundos entrenados este mes en cada área (para repartir el tiempo por igual a final de mes)
+function areaSecs(sessions) {
+  const out = {idioma:0, calculo:0, memoria:0}, cur = curYM();
+  (sessions || S.sessions).forEach(x => { if (ymOf(x.day) === cur) (x.blks || []).forEach(k => { if (k.a in out) out[k.a] += k.s; }); });
+  return out;
+}
 function makePlan() {
   const cq = cardQueue(), hasCards = cq.due.length + cq.fresh.length > 0;
   const games = (TTS.ok ? ['digits', 'digitsear', 'spatial', 'nback'] : ['digits', 'spatial', 'nback']).sort((a, b) => S.last[a] - S.last[b]);
-  const ls = TTS.ok ? ['hear', 'dictado', 'nums'].sort((a, b) => lastOf(a) - lastOf(b)).slice(0, 2) : [];
-  const bl = [], mem = i => ({type:'mem', skill:games[i]});
-  if (hasCards) bl.push({type:'cards', skill:'vocab'});
-  if (ls[0]) bl.push({type:'listen', skill:ls[0]});
-  bl.push({type:'calc', skill:'mix'});
-  if (ls[1]) bl.push({type:'listen', skill:ls[1]});
-  bl.push(mem(0));
-  for (let i = 1; bl.length < NBLK && i < games.length; i++) bl.push(mem(i));
-  while (bl.length < NBLK) bl.push({type:'calc', skill:'mix'});
+  const lang = [];
+  if (hasCards) lang.push({t:S.last.vocab, b:{type:'cards', skill:'vocab'}});
+  if (TTS.ok) ['hear', 'dictado', 'nums'].forEach(id => lang.push({t:lastOf(id), b:{type:'listen', skill:id}}));
+  lang.sort((a, b) => a.t - b.t);
+  const cap = {idioma:lang.length, calculo:NBLK, memoria:games.length};
+  const sec = areaSecs(), rot = today() % 3, order = AREAS.map((a, i) => AREAS[(i + rot) % 3]), cnt = {idioma:0, calculo:0, memoria:0};
+  // cada prueba va al área con menos tiempo acumulado (contando las ya asignadas hoy); los empates rotan por día
+  for (let i = 0; i < NBLK; i++) {
+    let best = null, bv = 0;
+    for (const a of order) if (cnt[a] < cap[a]) { const v = sec[a] + cnt[a] * BLK_SEC; if (best === null || v < bv) { best = a; bv = v; } }
+    if (best === null) best = 'calculo';
+    cnt[best]++;
+  }
+  const lists = {idioma:lang.slice(0, cnt.idioma).map(x => x.b), calculo:Array.from({length:cnt.calculo}, () => ({type:'calc', skill:'mix'})), memoria:games.slice(0, cnt.memoria).map(k => ({type:'mem', skill:k}))};
+  const bl = []; let prev = null;
+  while (bl.length < NBLK) {
+    const cand = order.filter(a => lists[a].length).sort((x, y) => lists[y].length - lists[x].length);
+    const a = cand.find(x => x !== prev) || cand[0];
+    bl.push(lists[a].shift()); prev = a;
+  }
   bl.forEach(b => b.budget = BLK_SEC);
   return bl;
 }
@@ -929,6 +951,7 @@ function homeHTML() {
     <div class="eyebrow" style="margin-bottom:-4px">Hoy: 5 pruebas de 1 minuto</div><div class="card plan" aria-label="Plan de hoy">${lines}</div>
     <button class="btn primary big" data-a="start" ${syncReady ? '' : 'disabled'} style="position:sticky;bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.18)">${!syncReady ? 'Cargando tu progreso…' : si.doneToday ? 'Otra ronda de 5 pruebas' : 'Empezar las 5 pruebas'}</button>
     ${si.doneToday ? '<div class="small muted" style="text-align:center">Hoy ya has entrenado. Con una vez al día basta.</div>' : ''}
+    ${(() => { const a = areaSecs(), t = a.idioma + a.calculo + a.memoria; return t ? `<div class="small muted" style="text-align:center">Este mes: ${AREAS.map(k => AREA_NAME[k] + ' ' + Math.round(a[k] / 60) + ' min').join(' · ')}</div>` : ''; })()}
     <div><div class="eyebrow" style="margin-bottom:6px">Últimos 7 días</div><div class="week">${days.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}<b></b></i>`).join('')}</div></div>
   </div>`;
 }
@@ -996,7 +1019,7 @@ function settingsHTML() {
       <li>El N-back mejora el N-back. Se incluye como variedad, no como promesa.</li>
     </ul></details>
     <button class="btn danger" data-a="reset">Reiniciar todo el progreso</button>
-    <div class="small muted" style="text-align:center">Cinco Minutos · v7</div>
+    <div class="small muted" style="text-align:center">Cinco Minutos · v8</div>
   </div>`;
 }
 
@@ -1030,7 +1053,7 @@ function flashStage(c) { const s = $('stage'); if (!s) return; s.classList.remov
 
 function startSession() {
   primeTTS();
-  run = {plan:makePlan(), i:-1, elapsed:0, carry:0, timers:new Set(), recs:[], cur:null, lock:true, interval:null, startedAt:Date.now(), hiddenAt:0, tok:0, used:new Set(), paused:false, pausedAt:0, wasLock:true, lastLine:''};
+  run = {blks:[], plan:makePlan(), i:-1, elapsed:0, carry:0, timers:new Set(), recs:[], cur:null, lock:true, interval:null, startedAt:Date.now(), hiddenAt:0, tok:0, used:new Set(), paused:false, pausedAt:0, wasLock:true, lastLine:''};
   view = 'session';
   $('tabs').classList.add('hide');
   screen.innerHTML = `<div class="shead"><button class="x" data-a="pause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><div class="blk" id="blk"></div><span class="badge hide" id="badge"></span><div class="clock" id="clock">${fmtT(BLK_SEC)}</div></div><div class="bar"><i id="barfill"></i></div><div id="stage"></div>`;
@@ -1086,7 +1109,7 @@ function closeBlock(b, full) {
   const frozen = run.typingSince ? Date.now() - run.typingSince : 0; run.typingSince = 0; run.typingWas = false;
   const now = run.paused ? run.pausedAt : Date.now();
   const used = Math.min(now - frozen - b.start, b.budgetMs);
-  run.elapsed += used; run.carry = 0;
+  run.elapsed += used; run.carry = 0; run.blks.push({id:palId(b), a:areaOf(b), s:Math.round(used / 1000)});
   const recs = finalizeBlock(b); run.recs.push(...recs); run.lastLine = blockLine(recs);
   run.cur = null;
 }
@@ -1130,7 +1153,7 @@ function finalizeBlock(b) {
 function finishSession(quit) {
   clearInterval(run.interval); clearTimers(); stopSpeech();
   const partial = run.recs.length > 0;
-  if (partial) { S.sessions.push({day:today(), ts:Date.now(), dur:Math.round(run.elapsed / 1000), recs:run.recs}); }
+  if (partial) { S.sessions.push({day:today(), ts:Date.now(), dur:Math.round(run.elapsed / 1000), recs:run.recs, blks:run.blks}); }
   compactMonths(); save();
   const recs = run.recs, dur = Math.round(run.elapsed / 1000);
   run = null; view = 'summary'; setPalette(null);
@@ -1165,6 +1188,11 @@ const ymName = ym => { const [y, m] = ym.split('-').map(Number); return MESES[m 
 const ymShift = (ym, k) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
 const dayLabel = d => new Date(d * 864e5).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
 const trend = r => { const x = Math.floor(r.r1) - Math.floor(r.r0), d = r.r1 - r.r0; return d > 0.15 ? `<span class="tr-up">▲ nivel ${Math.floor(r.r0)} → ${Math.floor(r.r1)}</span>` : d < -0.15 ? `<span class="tr-down">▼ nivel ${Math.floor(r.r0)} → ${Math.floor(r.r1)}</span>` : `nivel ${Math.floor(r.r1)}`; };
+function areaBarsHTML(ar) {
+  if (!ar) return '';
+  const tot = AREAS.reduce((a, k) => a + (ar[k] || 0), 0); if (!tot) return '';
+  return `<div class="logrec"><b>Tiempo por área</b>${AREAS.map(k => `<div style="margin-top:6px"><div class="small" style="display:flex;justify-content:space-between"><span>${AREA_NAME[k]}</span><span class="muted">${Math.round((ar[k] || 0) / 60)} min · ${Math.round((ar[k] || 0) / tot * 100)} %</span></div><div class="lvbar"><i style="width:${Math.max(2, (ar[k] || 0) / tot * 100)}%"></i></div></div>`).join('')}</div>`;
+}
 function monthSummaryHTML(ym, m, live) {
   const [y, mo] = ym.split('-').map(Number), nDays = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const t0 = Math.floor(Date.UTC(y, mo - 1, 1) / 864e5), elapsed = live ? Math.min(nDays, today() - t0 + 1) : nDays;
@@ -1181,6 +1209,7 @@ function monthSummaryHTML(ym, m, live) {
   return `<div class="card">
     <div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow">Resumen de ${esc(ymName(ym))}</div><span class="badge ${live ? 'live' : ''}">${live ? 'En curso · registro completo' : 'Compactado'}</span></div>
     <div class="stats" style="margin-top:10px"><div class="stat"><b>${trained}/${elapsed}</b><span>días entrenados</span></div><div class="stat"><b>${m.ses}</b><span>sesiones</span></div><div class="stat"><b>${mins}</b><span>minutos</span></div></div>
+    ${areaBarsHTML(m.ar)}
     ${rows || '<p class="small muted" style="margin-top:10px">Sin entrenamientos este mes.</p>'}
     ${miss.length ? `<div class="logrec"><b>Lo que más has fallado</b>${miss.map(k => `<div class="small muted">${esc(k)}${m.miss[k] > 1 ? ' ×' + m.miss[k] : ''}</div>`).join('')}</div>` : ''}
     ${live ? '' : '<p class="small muted" style="margin-top:8px">El detalle de cada día se borró al terminar el mes; solo se conserva este resumen y qué días entrenaste.</p>'}
@@ -1566,7 +1595,7 @@ S = load(); compactMonths();
 initTTS(); pickVoice();
 go('home'); cloudInit();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-window.__t = {PAL, palOf, setPalette, compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
+window.__t = {areaSecs, makePlan, AREAS, PAL, palOf, setPalette, compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
 </script>
 </body>
 </html>
