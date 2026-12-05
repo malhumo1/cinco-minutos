@@ -1019,7 +1019,7 @@ function settingsHTML() {
       <li>El N-back mejora el N-back. Se incluye como variedad, no como promesa.</li>
     </ul></details>
     <button class="btn danger" data-a="reset">Reiniciar todo el progreso</button>
-    <div class="small muted" style="text-align:center">Cinco Minutos · v8</div>
+    <div class="small muted" style="text-align:center">Cinco Minutos · v9</div>
   </div>`;
 }
 
@@ -1076,7 +1076,7 @@ function nextBlock() {
 }
 function introInfo(b) {
   const k = b.skill;
-  if (b.type === 'cards') return {what:'Recuerda la respuesta antes de darle la vuelta a la tarjeta y valora lo bien que la sabías.', why:'Recuperar activamente y espaciar los repasos es lo que mejor consolida lo aprendido.'};
+  if (b.type === 'cards') return {what:'Lee la tarjeta y escribe su significado (sin tildes ni mayúsculas). La app te dice si has acertado y programa el próximo repaso según tu acierto y tu rapidez. Las tarjetas nuevas se enseñan primero y se preguntan enseguida.', why:'Escribir la respuesta de memoria es la forma más eficaz de fijarla. Mientras escribes, el reloj se detiene.'};
   if (b.type === 'calc') return {what:'Operaciones mezcladas: sumas, multiplicaciones, porcentajes, cadenas, estimaciones y series, una detrás de otra. Resuelve de cabeza; si no lo sabes, pulsa «No sé».', why:'Tras un fallo verás una estrategia: descomponer, compensar o calcular de izquierda a derecha.'};
   if (b.type === 'listen') return {what:LBLK[b.skill].what, why:LBLK[b.skill].why};
   if (k === 'digits') return {what:'Memoriza la serie de dígitos y escríbela. A veces te pedirá el orden inverso. Puedes volver a verla una vez.', why:'Agrupa en bloques de 2 o 3 cifras y dales ritmo. Es la técnica de los especialistas.'};
@@ -1264,6 +1264,17 @@ function startTyping(it) {
 function onKey(k) {
   if (!run || !run.cur || run.lock) return;
   const b = run.cur;
+  if (b.type === 'cards') {
+    const it = run.cs && run.cs.q[0]; if (!it || !it.asking) return;
+    if (k === 'ok') { if (it.typed !== '') cardSubmit(it.typed); return; }
+    if (k === 'bs') it.typed = it.typed.slice(0, -1);
+    else if (k === 'sp') { if (it.typed && !it.typed.endsWith(' ')) it.typed += ' '; }
+    else if (/^[a-zñ]$/.test(k) && it.typed.length < 80) it.typed += k;
+    else return;
+    startTyping(it);
+    const a = $('ans'); if (a) { a.textContent = it.typed || '\u00a0'; a.classList.toggle('sm', it.typed.length > 22); }
+    return;
+  }
   if (b.type === 'calc' || b.type === 'listen') {
     const it = run.item; if (!it || (it.kind !== 'num' && it.kind !== 'txt')) return;
     if (k === 'ok') { if (it.typed !== '') itemSubmit(it.kind === 'num' ? parseInt(it.typed, 10) : it.typed); return; }
@@ -1293,29 +1304,61 @@ function cardsStart() {
   run.cs = {n:0, again:0, news:0, easy:0, q:items.map(it => Object.assign(it, {firstDone:false, requeues:0, rev:S.settings.dir === 'rev' || (S.settings.dir === 'mix' && Math.random() < 0.5)}))};
   cardShow(false);
 }
-function cardShow(revealed) {
+/* Respuesta escrita: sin tildes ni mayúsculas. Inglés → castellano (o al revés según el ajuste). */
+function cardAlts(c, rev) {
+  if (rev) return c.front.replace(/\([^)]*\)/g, ' ').split(/[;,\/]/).map(x => normEs(x)).filter(Boolean);
+  return acceptedES({en:c.front, es:c.back});
+}
+function cardCheck(it, typed) {
+  const alts = cardAlts(it.card, it.rev);
+  if (!it.rev) return matchEs(typed, alts);
+  const n = normEs(typed); return !!n && alts.some(w => n === w || (w.length >= 5 && lev(n, w) <= 1));
+}
+function cardShow() {
   const q = run.cs.q;
   if (!q.length) return endBlock();
-  const it = q[0], c = it.card, t = today(), st = S.cards[c.id];
+  const it = q[0], c = it.card, st = S.cards[c.id];
   const front = it.rev ? c.back : c.front, back = it.rev ? c.front : c.back;
-  const tags = `<span class="tag ${it.isNew ? 'sun' : ''}">${it.isNew ? 'Nueva' : DECK_NAME[c.deck]}</span>`;
-  const spk = TTS.ok && c.deck === 'en' ? `<button class="spk" data-a="sayc" aria-label="Escuchar en inglés">${SPK_SVG}<span>Escuchar</span></button>` : '';
-  if (!revealed) setStage(`<div class="fc">${tags}<div class="front">${esc(front)}</div><div class="qsub">Intenta recordarla antes de mostrar</div></div><button class="showbtn" data-a="reveal">Mostrar respuesta</button>`);
-  else {
-    const iv = g => fmtInt(nextState(st, g, t).int), lab = ['Otra vez', 'Difícil', 'Bien', 'Fácil'];
-    setStage(`<div class="fc">${tags}<div class="front">${esc(front)}</div><div class="back">${esc(back)}</div>${spk}</div><div class="grades">${[0,1,2,3].map(g => `<button class="g${g}" data-a="grade" data-v="${g}">${lab[g]}<small>${it.firstDone ? '' : iv(g)}</small></button>`).join('')}</div>`);
+  const tags = `<span class="tag ${it.isNew && !it.firstDone ? 'sun' : ''}">${it.isNew && !it.firstDone ? 'Nueva' : DECK_NAME[c.deck]}</span>`;
+  const spk = TTS.ok && c.deck === 'en' && (!it.rev || !it.asking) ? `<button class="spk" data-a="sayc" aria-label="Escuchar en inglés">${SPK_SVG}<span>Escuchar</span></button>` : '';
+  run.typingSince = 0; it.typed = ''; it.tFirst = 0; it.t0 = Date.now();
+  if (it.isNew && !it.firstDone) {          // primera vez: se enseña la tarjeta; se pregunta más tarde en este mismo bloque
+    it.asking = false;
+    setStage(`<div class="fc">${tags}<div class="front">${esc(c.front)}</div><div class="back">${esc(c.back)}</div>${spk}<div class="qsub">Memorízala: te la preguntaré enseguida</div></div><button class="showbtn" data-a="cardseen">Entendido</button>`);
+    return;
   }
+  it.asking = true;
+  const first = back.replace(/\([^)]*\)/g, '').split(/[;,\/]/)[0].trim(), reps = st ? st.reps : 0;
+  const hint = reps < 2 && first ? `${first.replace(/\s/g, '').length} letras` : '';
+  setStage(`<div class="qwrap"><div class="qsub">${it.rev ? 'Escribe cómo se dice en inglés' : 'Escribe qué significa en castellano'}</div><div>${tags}</div><div class="q ${front.length > 14 ? 'long' : ''}">${esc(front)}</div>${spk}${hint ? `<div class="small muted">${esc(hint)}</div>` : ''}<div class="ans txt" id="ans"> </div><div class="fb" id="fb"></div></div><button class="skip" data-a="dunno">No sé</button>${kbdHTML()}`);
+}
+function cardSubmit(val, skip) {
+  if (!run || !run.cur || run.lock) return;
+  const cs = run.cs, it = cs.q[0]; if (!it || !it.asking) return;
+  const now = Date.now();
+  if (run.typingSince) { const g = now - run.typingSince; run.cur.start += g; run.cur.deadline += g; run.typingSince = 0; }
+  const ok = !skip && cardCheck(it, val), c = it.card, back = it.rev ? c.front : c.back;
+  it.asking = false; run.lock = true; run.tok++; stopSpeech();
+  const took = (it.tFirst || now) - it.t0, g = ok ? (took < 5000 ? 3 : took < 12000 ? 2 : 1) : 0;
+  flashStage(ok ? 'ok' : 'bad');
+  const fb = $('fb');
+  if (fb) { fb.className = 'fb ' + (ok ? 'good' : 'bad'); fb.innerHTML = ok ? `Bien<div class="small muted" style="margin-top:4px">${esc(c.front)} = ${esc(c.back)}</div>` : `${skip ? '' : 'Mal. '}Era <b>${esc(back)}</b>`; }
+  const sp = $('spk'); if (sp) sp.disabled = true;
+  if (!ok) it.typedWrong = skip ? '—' : String(val).slice(0, 90);
+  after(ok ? 1400 : 3000, () => { run.lock = false; cardGrade(g); });
 }
 function cardGrade(g) {
   const cs = run.cs, it = cs.q.shift(), t = today();
-  if (!it.firstDone) {
+  const first = !it.firstDone;
+  if (first) {
     it.firstDone = true; cs.n++;
     if (it.isNew) { cs.news++; S.newToday = S.newToday.day === t ? {day:t, n:S.newToday.n + 1} : {day:t, n:1}; }
-    if (g === 0) { cs.again++; (cs.fails = cs.fails || []).length < 10 && cs.fails.push([it.card.front, it.card.back, '—']); } else if (g === 3) cs.easy++;
+    if (g === 0) { cs.again++; (cs.fails = cs.fails || []).length < 10 && cs.fails.push([it.card.front, it.card.back, it.typedWrong || '—']); } else if (g === 3) cs.easy++;
     S.cards[it.card.id] = nextState(S.cards[it.card.id], g, t);
   }
-  if (g === 0 && it.requeues < 2) { it.requeues++; cs.q.splice(Math.min(cs.q.length, 3), 0, it); }
-  cardShow(false);
+  if (first && it.isNew) cs.q.splice(Math.min(cs.q.length, 4), 0, it);               // se vuelve a preguntar escribiendo
+  else if (g === 0 && it.requeues < 2) { it.requeues++; cs.q.splice(Math.min(cs.q.length, 3), 0, it); }
+  cardShow();
 }
 
 /* ---------- Bloques de cálculo y de oído (ejercicios con respuesta) ---------- */
@@ -1538,10 +1581,10 @@ document.addEventListener('click', e => {
     case 'start': if (syncReady) startSession(); break;
     case 'begin': beginBlock(); break;
     case 'k': onKey(v); break;
-    case 'dunno': itemSubmit(null, true); break;
+    case 'dunno': if (run && run.cur && run.cur.type === 'cards') cardSubmit('', true); else itemSubmit(null, true); break;
+    case 'cardseen': if (run && run.cs && !run.lock) cardGrade(2); break;
     case 'opt': { const it = run && run.item; if (it) itemSubmit(it.options[+v]); break; }
     case 'replay': replay(); break;
-    case 'reveal': cardShow(true); break;
     case 'grade': cardGrade(+v); break;
     case 'sayc': { const it = run && run.cs && run.cs.q[0]; if (it) say(it.card.front, 0.9); break; }
     case 'cell': spatialTap(+v); break;
@@ -1595,7 +1638,7 @@ S = load(); compactMonths();
 initTTS(); pickVoice();
 go('home'); cloudInit();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-window.__t = {areaSecs, makePlan, AREAS, PAL, palOf, setPalette, compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
+window.__t = {cardAlts, cardCheck, areaSecs, makePlan, AREAS, PAL, palOf, setPalette, compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
 </script>
 </body>
 </html>
