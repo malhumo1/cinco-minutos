@@ -36,6 +36,17 @@
   --accent:#4FD1AE; --on-accent:#06251D; --sun:#F2C14E; --good:#56D08A; --bad:#FF7B70; --line:#2A3A34;
   color-scheme:dark;
 }
+/* Paleta propia para cada prueba: JS fija --ph (tono), --pa (acento claro) y --pad (acento oscuro) */
+:root[data-blk]{--accent:var(--pa);--on-accent:#FFFFFF;--bg:hsl(var(--ph) 32% 95%);--surface2:hsl(var(--ph) 26% 88%);--line:hsl(var(--ph) 22% 80%);--muted:hsl(var(--ph) 14% 33%);--ink:hsl(var(--ph) 40% 10%);--sun:hsl(var(--ph) 70% 30%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-blk]{--accent:var(--pad);--on-accent:hsl(var(--ph) 55% 9%);--bg:hsl(var(--ph) 30% 8%);--surface:hsl(var(--ph) 24% 12%);--surface2:hsl(var(--ph) 22% 17%);--line:hsl(var(--ph) 18% 23%);--muted:hsl(var(--ph) 12% 68%);--ink:hsl(var(--ph) 28% 93%);--sun:hsl(var(--ph) 80% 70%)}}
+:root[data-theme="dark"][data-blk]{--accent:var(--pad);--on-accent:hsl(var(--ph) 55% 9%);--bg:hsl(var(--ph) 30% 8%);--surface:hsl(var(--ph) 24% 12%);--surface2:hsl(var(--ph) 22% 17%);--line:hsl(var(--ph) 18% 23%);--muted:hsl(var(--ph) 12% 68%);--ink:hsl(var(--ph) 28% 93%);--sun:hsl(var(--ph) 80% 70%)}
+body{transition:background-color .35s}
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 6px}
+.dots i{width:34px;height:7px;border-radius:4px;background:var(--surface2)}
+.dots i.done{background:var(--c)} .dots i.cur{background:var(--c);opacity:.55}
+.pdot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.endcard{text-align:center}
+.endcard .big{font-family:var(--display);font-weight:700;font-size:26px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
@@ -250,7 +261,7 @@ const dayNum = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate
 const today = () => dayNum(new Date());
 const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const norm = s => String(s).toLowerCase().trim().replace(/\s+/g, ' ');
-const TOTAL = 300; // segundos de entrenamiento activo por sesión
+const NBLK = 5, BLK_SEC = 60, TOTAL = NBLK * BLK_SEC; // 5 pruebas de 1 minuto
 
 /* ---------- Habilidades (cada una con su nota de dificultad) ---------- */
 // max = nivel máximo; t = [base, por nivel] en ms: tiempo "de referencia" para puntuar la velocidad
@@ -391,7 +402,7 @@ let storageOk = true, S = null;
 function fresh() {
   const skill = {}, hist = {}, last = {};
   for (const k in SK) { skill[k] = 1; hist[k] = []; last[k] = 0; }
-  return {v:2, settings:{newPerDay:5, decks:{en:true, my:true}, dir:'fwd', remind:'07:30', accent:'auto', pace:'normal'},
+  return {v:2, ts:0, settings:{newPerDay:5, decks:{en:true, my:true}, dir:'fwd', remind:'07:30', accent:'auto', pace:'normal'},
     skill, hist, last, cards:{}, myCards:[], newToday:{day:0, n:0}, sessions:[], months:{}, seenIntro:{}};
 }
 function fill(def, o) {
@@ -417,7 +428,69 @@ function load() {
   } catch (e) { storageOk = false; }
   return fresh();
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; } }
+function save() {
+  S.ts = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOk = false; }
+  cloudSchedule();
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+/* Copia en la cuenta de Claude (solo existe dentro del visor de artefactos; allí el almacenamiento local no persiste).
+   El estado se guarda en dos tipos de documentos privados: «core» (todo menos las sesiones) y «ses-AAAA-MM» (sesiones de cada mes). */
+const hasClaude = typeof window.claude === 'object' && window.claude && typeof window.claude.use === 'function';
+let syncReady = !hasClaude, cloud = null, cloudTimer = 0, cloudBusy = false, cloudDirty = false, cloudLast = {}, cloudMonths = [];
+const sesByMonth = () => { const by = {}; S.sessions.forEach(x => (by[ymOf(x.day)] = by[ymOf(x.day)] || []).push(x)); return by; };
+function cloudSchedule() { if (!cloud) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudPush, 1500); }
+async function cloudPut(id, obj) {
+  const json = JSON.stringify(obj); if (cloudLast[id] === json) return;
+  await cloud.col.doc(id).set({ts:S.ts, payload:json}); cloudLast[id] = json;
+}
+async function cloudPush() {
+  if (!cloud) return;
+  if (cloudBusy) { cloudDirty = true; return; }
+  cloudBusy = true;
+  try {
+    const core = Object.assign({}, S); delete core.sessions;
+    const by = sesByMonth(), months = Object.keys(by).sort(); core.sesMonths = months;
+    for (const ym of months) await cloudPut('ses-' + ym, by[ym]);
+    await cloudPut('core', core);
+    for (const ym of cloudMonths) if (!months.includes(ym)) { await cloud.col.doc('ses-' + ym).delete(); delete cloudLast['ses-' + ym]; }
+    cloudMonths = months;
+  } catch (e) { /* sin conexión o sin permiso: se reintenta en el siguiente guardado */ }
+  cloudBusy = false;
+  if (cloudDirty) { cloudDirty = false; cloudSchedule(); }
+}
+async function cloudInit() {
+  if (!hasClaude) return;
+  const timeout = new Promise(res => setTimeout(() => res('timeout'), 9000));
+  try {
+    const r = await Promise.race([(async () => {
+      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+      const uid = db && user ? await user.id() : null;
+      if (!uid) return null;
+      const col = db.collection('data/users/' + uid), snap = await col.doc('core').get();
+      return {col, snap};
+    })(), timeout]);
+    if (r && r !== 'timeout') {
+      cloud = {col:r.col};
+      if (r.snap.exists) {
+        const d = r.snap.data(), core = JSON.parse(d.payload);
+        cloudMonths = core.sesMonths || [];
+        if ((core.ts || 0) > (S.ts || 0) && !run) {
+          let sessions = [];
+          for (const ym of cloudMonths) { const sn = await cloud.col.doc('ses-' + ym).get(); if (sn.exists) sessions = sessions.concat(JSON.parse(sn.data().payload)); }
+          delete core.sesMonths; core.sessions = sessions;
+          S = fill(fresh(), core); pickVoice();
+          try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+          compactMonths();
+        }
+      }
+      if ((S.ts || 0) > 0) cloudSchedule();
+    }
+  } catch (e) { /* el progreso local sigue funcionando */ }
+  syncReady = true;
+  if (!run && view !== 'session') go(view === 'summary' ? 'home' : view);
+}
 
 /* ---------- Registro por días y compactación mensual ---------- */
 const ymOf = d => { const t = new Date(d * 864e5); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0'); };
@@ -769,19 +842,41 @@ function nextState(st, g, t) {
 }
 const fmtInt = d => d >= 60 ? Math.round(d / 30) + ' m' : d + ' d';
 
-/* ---------- Plan de la sesión ---------- */
+/* ---------- Paletas: una por prueba ---------- */
+const PAL = {
+  cards:   {h:275, a:'#6D3FB5', d:'#B79BF0'},   // violeta
+  hear:    {h:222, a:'#1F63B7', d:'#8FB8FF'},   // azul
+  dictado: {h:28,  a:'#B24E00', d:'#FFB070'},   // naranja
+  nums:    {h:335, a:'#B3265F', d:'#FF8DB6'},   // rosa
+  calc:    {h:162, a:'#176B58', d:'#4FD1AE'},   // verde
+  digits:  {h:190, a:'#0B6E82', d:'#6ADBEF'},   // cian
+  digitsear:{h:46, a:'#8A6400', d:'#F2C14E'},   // dorado
+  spatial: {h:98,  a:'#4C7A12', d:'#B5E36B'},   // lima
+  nback:   {h:252, a:'#4A47C8', d:'#A9A6FF'}    // índigo
+};
+const palId = b => b.type === 'cards' ? 'cards' : b.type === 'calc' ? 'calc' : b.skill;
+const palOf = b => PAL[palId(b)] || PAL.calc;
+function setPalette(b) {
+  const r = document.documentElement;
+  if (!b) { r.removeAttribute('data-blk'); r.style.removeProperty('--ph'); r.style.removeProperty('--pa'); r.style.removeProperty('--pad'); return; }
+  const p = palOf(b); r.setAttribute('data-blk', palId(b));
+  r.style.setProperty('--ph', p.h); r.style.setProperty('--pa', p.a); r.style.setProperty('--pad', p.d);
+}
+
+/* ---------- Plan de la sesión: 5 pruebas de 1 minuto ---------- */
 function makePlan() {
   const cq = cardQueue(), hasCards = cq.due.length + cq.fresh.length > 0;
   const games = (TTS.ok ? ['digits', 'digitsear', 'spatial', 'nback'] : ['digits', 'spatial', 'nback']).sort((a, b) => S.last[a] - S.last[b]);
-  const bl = [];
-  if (hasCards) bl.push({type:'cards', skill:'vocab', w:35});
   const ls = TTS.ok ? ['hear', 'dictado', 'nums'].sort((a, b) => lastOf(a) - lastOf(b)).slice(0, 2) : [];
-  if (ls[0]) bl.push({type:'listen', skill:ls[0], w:55});
-  bl.push({type:'calc', skill:'mix', w:90});
-  if (ls[1]) bl.push({type:'listen', skill:ls[1], w:55});
-  bl.push({type:'mem', skill:games[0], w:65});
-    const sum = bl.reduce((a, b) => a + b.w, 0); let used = 0;
-  bl.forEach((b, i) => { b.budget = i === bl.length - 1 ? TOTAL - used : Math.max(30, Math.round(TOTAL * b.w / sum / 5) * 5); used += b.budget; });
+  const bl = [], mem = i => ({type:'mem', skill:games[i]});
+  if (hasCards) bl.push({type:'cards', skill:'vocab'});
+  if (ls[0]) bl.push({type:'listen', skill:ls[0]});
+  bl.push({type:'calc', skill:'mix'});
+  if (ls[1]) bl.push({type:'listen', skill:ls[1]});
+  bl.push(mem(0));
+  for (let i = 1; bl.length < NBLK && i < games.length; i++) bl.push(mem(i));
+  while (bl.length < NBLK) bl.push({type:'calc', skill:'mix'});
+  bl.forEach(b => b.budget = BLK_SEC);
   return bl;
 }
 const blockTitle = b => b.type === 'cards' ? 'Tarjetas de inglés' : b.type === 'calc' ? 'Cálculo mixto' : b.type === 'listen' ? LBLK[b.skill].name : 'Memoria · ' + SK[b.skill].name;
@@ -793,7 +888,7 @@ const screen = $('screen');
 const SPK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
 
 function go(v) {
-  view = v; compactMonths();
+  view = v; compactMonths(); setPalette(null);
   $('tabs').classList.toggle('hide', v === 'session' || v === 'summary');
   document.querySelectorAll('#tabs button').forEach(b => b.removeAttribute('aria-current'));
   const cur = document.querySelector(`#tabs button[data-v="${v}"]`); if (cur) cur.setAttribute('aria-current', 'page');
@@ -820,10 +915,10 @@ function homeHTML() {
     else if (b.type === 'calc') { nm = 'Cálculo mixto'; sub = `Sumas, multiplicaciones, porcentajes, cadenas y series · nivel ${avgLvl(CALCS)}`; }
     else if (b.type === 'listen') { const L = LBLK[b.skill]; nm = L.name; sub = `${b.skill === 'hear' ? 'Oyes en inglés, escribes en castellano' : b.skill === 'dictado' ? 'Oyes en inglés, escribes en inglés' : 'Números y operaciones dichas en inglés'} · nivel ${avgLvl(L.pool)}`; }
     else { nm = 'Memoria'; sub = `${SK[b.skill].name} · nivel ${lvl(b.skill)}`; }
-    return `<div class="it"><span class="t">${fmtT(b.budget)}</span><div class="grow"><b>${nm}</b><div class="small muted">${esc(sub)}</div></div></div>`;
+    return `<div class="it"><span class="pdot" style="--c:${palOf(b).a}"></span><span class="t">${fmtT(b.budget)}</span><div class="grow"><b>${nm}</b><div class="small muted">${esc(sub)}</div></div></div>`;
   }).join('');
   return `<div class="pad">
-    ${storageOk ? '' : '<div class="warn">Este navegador no deja guardar datos. El progreso se perderá al cerrar. Instala la app en la pantalla de inicio.</div>'}
+    ${storageOk || cloud ? '' : '<div class="warn">Este navegador no deja guardar datos. El progreso se perderá al cerrar. Instala la app en la pantalla de inicio.</div>'}
     ${TTS.ok ? '' : '<div class="warn">No encuentro una voz en inglés en este dispositivo, así que hoy se omiten los ejercicios de oído. Pruébalo en Ajustes → Voz.</div>'}
     <div class="hello"><div class="eyebrow">${new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'})}</div><h1>${greet}.<br>Cinco minutos.</h1></div>
     <div class="stats">
@@ -831,8 +926,8 @@ function homeHTML() {
       <div class="stat"><b>${week}/7</b><span>esta semana</span></div>
       <div class="stat"><b>${si.total}</b><span>días totales</span></div>
     </div>
-    <div class="card plan" aria-label="Plan de hoy">${lines}</div>
-    <button class="btn primary big" data-a="start" style="position:sticky;bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.18)">${si.doneToday ? 'Otra ronda de 5 min' : 'Empezar 5 minutos'}</button>
+    <div class="eyebrow" style="margin-bottom:-4px">Hoy: 5 pruebas de 1 minuto</div><div class="card plan" aria-label="Plan de hoy">${lines}</div>
+    <button class="btn primary big" data-a="start" ${syncReady ? '' : 'disabled'} style="position:sticky;bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.18)">${!syncReady ? 'Cargando tu progreso…' : si.doneToday ? 'Otra ronda de 5 pruebas' : 'Empezar las 5 pruebas'}</button>
     ${si.doneToday ? '<div class="small muted" style="text-align:center">Hoy ya has entrenado. Con una vez al día basta.</div>' : ''}
     <div><div class="eyebrow" style="margin-bottom:6px">Últimos 7 días</div><div class="week">${days.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'today' : ''}">${d.l}<b></b></i>`).join('')}</div></div>
   </div>`;
@@ -901,7 +996,7 @@ function settingsHTML() {
       <li>El N-back mejora el N-back. Se incluye como variedad, no como promesa.</li>
     </ul></details>
     <button class="btn danger" data-a="reset">Reiniciar todo el progreso</button>
-    <div class="small muted" style="text-align:center">Cinco Minutos · v6</div>
+    <div class="small muted" style="text-align:center">Cinco Minutos · v7</div>
   </div>`;
 }
 
@@ -938,18 +1033,23 @@ function startSession() {
   run = {plan:makePlan(), i:-1, elapsed:0, carry:0, timers:new Set(), recs:[], cur:null, lock:true, interval:null, startedAt:Date.now(), hiddenAt:0, tok:0, used:new Set(), paused:false, pausedAt:0, wasLock:true, lastLine:''};
   view = 'session';
   $('tabs').classList.add('hide');
-  screen.innerHTML = `<div class="shead"><button class="x" data-a="pause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><div class="blk" id="blk"></div><span class="badge hide" id="badge"></span><div class="clock" id="clock">${fmtT(TOTAL)}</div></div><div class="bar"><i id="barfill"></i></div><div id="stage"></div>`;
+  screen.innerHTML = `<div class="shead"><button class="x" data-a="pause" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><div class="blk" id="blk"></div><span class="badge hide" id="badge"></span><div class="clock" id="clock">${fmtT(BLK_SEC)}</div></div><div class="bar"><i id="barfill"></i></div><div id="stage"></div>`;
   run.interval = setInterval(tick, 200);
   nextBlock();
 }
+function dotsHTML(upto, cur) { return `<div class="dots" aria-hidden="true">${run.plan.map((b, i) => `<i style="--c:${palOf(b).a}" class="${i < upto ? 'done' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>`; }
 function nextBlock() {
   clearTimers(); stopSpeech();
+  const prevB = run.i >= 0 ? run.plan[run.i] : null;
   run.i++; run.cur = null; run.lock = true; run.tok++;
   if (run.i >= run.plan.length) return finishSession(false);
   const b = run.plan[run.i], info = introInfo(b);
-  $('blk').textContent = run.i === 0 ? 'Preparado' : 'Descanso';
-  const prev = run.lastLine ? `<div class="card small"><b>Bloque anterior</b><div class="muted">${esc(run.lastLine)}</div></div>` : '';
-  setStage(`<div class="intro"><div class="eyebrow">Bloque ${run.i + 1} de ${run.plan.length} · ${fmtT(b.budget + run.carry)}</div>${prev}<h2>${esc(blockTitle(b))}</h2><p>${esc(info.what)}</p><p class="why">${esc(info.why)}</p><p class="small muted">Descansa lo que quieras: el tiempo no corre hasta que pulses Empezar.</p><button class="btn primary big" data-a="begin">Empezar</button></div>`);
+  setPalette(b);
+  $('blk').textContent = prevB ? 'Prueba terminada' : 'Preparado';
+  const c = $('clock'); if (c) c.textContent = fmtT(b.budget);
+  const f = $('barfill'); if (f) f.style.width = '0%';
+  const prev = prevB ? `<div class="card endcard"><div class="small muted">¡Tiempo! Prueba ${run.i} de ${run.plan.length} terminada</div><div class="big">${esc(run.lastLine || 'Sin ejercicios completados')}</div><div class="small muted">${esc(blockTitle(prevB))}</div></div>` : '';
+  setStage(`<div class="intro">${dotsHTML(run.i, run.i)}<div class="eyebrow">Prueba ${run.i + 1} de ${run.plan.length} · ${fmtT(b.budget)}</div>${prev}<h2>${esc(blockTitle(b))}</h2><p>${esc(info.what)}</p><p class="why">${esc(info.why)}</p><p class="small muted">El tiempo no corre hasta que pulses el botón. Descansa lo que quieras.</p><button class="btn primary big" data-a="begin">Empezar prueba ${run.i + 1}</button></div>`);
 }
 function introInfo(b) {
   const k = b.skill;
@@ -965,8 +1065,8 @@ function introInfo(b) {
 function beginBlock() {
   if (!run || run.cur || run.i >= run.plan.length) return;
   const b = run.plan[run.i];
-  b.start = Date.now(); b.budgetMs = (b.budget + run.carry) * 1000; run.carry = 0; b.deadline = b.start + b.budgetMs;
-  run.cur = b; run.lock = false;
+  b.start = Date.now(); b.budgetMs = b.budget * 1000; run.carry = 0; b.deadline = b.start + b.budgetMs;
+  run.cur = b; run.lock = false; setPalette(b); $('blk').textContent = `Prueba ${run.i + 1}/${run.plan.length} · ${blockTitle(b)}`;
   if (b.type === 'cards') cardsStart(b);
   else if (b.type === 'calc' || b.type === 'listen') itemStart(b);
   else if (b.skill === 'digits' || b.skill === 'digitsear') digitsStart(b);
@@ -975,17 +1075,18 @@ function beginBlock() {
 }
 function tick() {
   if (!run || run.paused || run.typingSince) return;
-  const b = run.cur, t = Date.now(), used = b ? t - b.start : 0, total = run.elapsed + used;
-  const c = $('clock'); if (c) c.textContent = fmtT((TOTAL * 1000 - total) / 1000);
-  const f = $('barfill'); if (f) f.style.width = Math.min(100, total / (TOTAL * 10)) + '%';
-  if (b && t >= b.deadline) endBlock();
+  const b = run.cur, t = Date.now();
+  if (!b) return;
+  const c = $('clock'); if (c) c.textContent = fmtT((b.deadline - t) / 1000);
+  const f = $('barfill'); if (f) f.style.width = Math.min(100, (t - b.start) / b.budgetMs * 100) + '%';
+  if (t >= b.deadline) endBlock();
 }
 function closeBlock(b, full) {
   run.lock = true; run.tok++; clearTimers(); stopSpeech();
   const frozen = run.typingSince ? Date.now() - run.typingSince : 0; run.typingSince = 0; run.typingWas = false;
   const now = run.paused ? run.pausedAt : Date.now();
   const used = Math.min(now - frozen - b.start, b.budgetMs);
-  run.elapsed += used; if (full) run.carry = Math.max(0, (b.budgetMs - used) / 1000);
+  run.elapsed += used; run.carry = 0;
   const recs = finalizeBlock(b); run.recs.push(...recs); run.lastLine = blockLine(recs);
   run.cur = null;
 }
@@ -1032,7 +1133,7 @@ function finishSession(quit) {
   if (partial) { S.sessions.push({day:today(), ts:Date.now(), dur:Math.round(run.elapsed / 1000), recs:run.recs}); }
   compactMonths(); save();
   const recs = run.recs, dur = Math.round(run.elapsed / 1000);
-  run = null; view = 'summary';
+  run = null; view = 'summary'; setPalette(null);
   $('tabs').classList.add('hide');
   screen.innerHTML = summaryHTML(recs, dur, quit);
 }
@@ -1405,7 +1506,7 @@ document.addEventListener('click', e => {
     case 'lognav': logState.ym = ymShift(logState.ym, +v); logState.sel = null; screen.innerHTML = logHTML(); screen.scrollTop = 0; break;
     case 'logday': { logState.sel = +v; screen.innerHTML = logHTML(); const dd = $('daydet'); if (dd) dd.scrollIntoView({block:'nearest'}); break; }
     case 'home': go('home'); break;
-    case 'start': startSession(); break;
+    case 'start': if (syncReady) startSession(); break;
     case 'begin': beginBlock(); break;
     case 'k': onKey(v); break;
     case 'dunno': itemSubmit(null, true); break;
@@ -1463,9 +1564,9 @@ document.addEventListener('visibilitychange', () => { if (run && document.hidden
 /* ---------- Arranque ---------- */
 S = load(); compactMonths();
 initTTS(); pickVoice();
-go('home');
+go('home'); cloudInit();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-window.__t = {compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
+window.__t = {PAL, palOf, setPalette, compactMonths, buildMonth, ymOf, streakInfo, allDays, totals, logHTML, today, HOMO, genHear, genDictado, wordLadder, LBLK, SPROB, SENT, acceptedES, matchEs, checkKeys, normEs, normEn, lev, get S() { return S; }, set S(v) { S = v; }, get run() { return run; }, TTS, SK, EN, genCalc, genListen, makePlan, cardQueue, nextState, applyDelta, levelOf, numWords, yearWords, speakExpr, genSeries, save};
 </script>
 </body>
 </html>
