@@ -421,3 +421,67 @@ test('la cabecera alterada del Sheet se detecta con un mensaje claro', () => {
   assert.equal(r.ok, false);
   assert.match(r.error, /cabecera alterada/);
 });
+
+// ----------------------------------------------------------------------------- instalarTodo
+
+const veredicto = (e) => e.estado.log.filter((l) => /TODO LISTO|NO ESTÁ LISTO/.test(l)).pop() || '';
+const geminiInstalacion = (modelosValidos, listado) => (url) => {
+  if (/\/models\?/.test(url)) return { codigo: 200, cuerpo: { models: listado.map((n) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) } };
+  const m = url.match(/models\/([^:]+):generateContent/)[1];
+  if (!modelosValidos.includes(decodeURIComponent(m))) return { codigo: 404, cuerpo: { error: { message: 'models/' + m + ' is not found for API version v1beta' } } };
+  return { codigo: 200, cuerpo: { candidates: [{ content: { parts: [{ text: '{"recetas":[]}' }] } }] } };
+};
+
+test('instalarTodo: todo bien → carpetas, hoja, trigger y veredicto "TODO LISTO"', () => {
+  const e = crearEntorno();
+  e.estado.props.GEMINI_API_KEY = 'clave-falsa';
+  e.estado.gemini = geminiInstalacion(['gemini-flash-latest'], ['gemini-flash-latest']);
+  e.run('instalarTodo()');
+  const v = veredicto(e);
+  assert.match(v, /TODO LISTO/);
+  assert.match(v, /gemini-flash-latest/);
+  assert.match(v, /drive\.example\//, 'enseña el enlace de la carpeta de entrada');
+  assert.equal(e.estado.triggers.length, 1);
+  assert.ok(e.estado.props.ENTRADA_ID && e.estado.props.SHEET_ID);
+  // repetirla no duplica nada
+  e.run('instalarTodo()');
+  assert.equal(e.estado.triggers.length, 1);
+  assert.equal(Object.keys(e.estado.libros).length, 1);
+});
+
+test('instalarTodo: si el modelo por defecto no existe, elige otro que funcione y lo guarda', () => {
+  const e = crearEntorno();
+  e.estado.props.GEMINI_API_KEY = 'clave-falsa';
+  e.estado.gemini = geminiInstalacion(['gemini-9-flash'], ['gemini-2.0-flash-lite', 'gemini-9-flash', 'gemini-pro']);
+  e.run('instalarTodo()');
+  assert.match(veredicto(e), /TODO LISTO/);
+  assert.equal(e.estado.props.MODELO_GEMINI, 'gemini-9-flash');
+  assert.match(veredicto(e), /elegido automáticamente/);
+});
+
+test('instalarTodo: clave inválida → "NO ESTÁ LISTO" con un mensaje que se entiende', () => {
+  const e = crearEntorno();
+  e.estado.props.GEMINI_API_KEY = 'mal';
+  e.estado.gemini = () => ({ codigo: 400, cuerpo: { error: { message: 'API key not valid. Please pass a valid API key.' } } });
+  e.run('instalarTodo()');
+  assert.match(veredicto(e), /NO ESTÁ LISTO/);
+  assert.match(veredicto(e), /no acepta la clave/);
+});
+
+test('instalarTodo: sin clave → explica qué falta y no crea nada', () => {
+  const e = crearEntorno();
+  e.run('instalarTodo()');
+  assert.match(veredicto(e), /NO ESTÁ LISTO/);
+  assert.match(veredicto(e), /GEMINI_API_KEY/);
+  assert.equal(Object.keys(e.estado.libros).length, 0);
+  assert.equal(e.estado.triggers.length, 0);
+});
+
+test('instalarTodo: ningún modelo sirve → lo dice y no deja el trigger a medias sin avisar', () => {
+  const e = crearEntorno();
+  e.estado.props.GEMINI_API_KEY = 'clave-falsa';
+  e.estado.gemini = geminiInstalacion([], ['gemini-a-flash', 'gemini-b-flash']);
+  e.run('instalarTodo()');
+  assert.match(veredicto(e), /NO ESTÁ LISTO/);
+  assert.match(veredicto(e), /Ningún modelo/);
+});

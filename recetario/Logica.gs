@@ -389,3 +389,17 @@ function repartirFotos(recetas, numFotos) {
   }
   return asignadas;
 }
+
+// ---------------------------------------------------------------- elección automática de modelo
+
+/** De la lista de modelos de la cuenta, los de texto tipo "flash" ordenados de mejor a peor candidato. */
+function ordenarModelosFlash(nombres) {
+  const malos = /(lite|image|tts|live|audio|embed|exp|thinking|8b|vision|robotics|computer|gemma|learnlm|aqa|imagen|veo)/;
+  const puntos = function (n) {
+    const m = n.match(/(\d+(?:\.\d+)?)/);
+    return (/-latest$/.test(n) ? 1000 : 0) + (m ? Number(m[1]) * 10 : 0) - (/preview/.test(n) ? 50 : 0);
+  };
+  return (nombres || [])
+    .filter(function (n) { return /^gemini-.*flash/.test(n) && !malos.test(n); })
+    .sort(function (a, b) { return puntos(b) - puntos(a) || (a < b ? -1 : 1); });
+}

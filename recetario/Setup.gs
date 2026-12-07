@@ -80,17 +80,23 @@ function compartir() {
   });
 }
 
-function listarModelos() {
+/** Nombres de los modelos que acepta la clave para generateContent. */
+function listarModelosApi_() {
   const clave = prop_('GEMINI_API_KEY');
-  if (!clave) { Logger.log('Falta GEMINI_API_KEY en Propiedades del script.'); return; }
+  if (!clave) throw crearError_('config', 'Falta GEMINI_API_KEY en las Propiedades del script.');
   const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
     { headers: { 'x-goog-api-key': clave }, muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) { Logger.log('Error ' + r.getResponseCode() + ': ' + resumenError_(r.getContentText())); return; }
-  const modelos = (JSON.parse(r.getContentText()).models || [])
+  if (r.getResponseCode() !== 200) throw crearError_('config', 'Gemini ' + r.getResponseCode() + ': ' + resumenError_(r.getContentText()));
+  return (JSON.parse(r.getContentText()).models || [])
     .filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; })
     .map(function (m) { return String(m.name).replace(/^models\//, ''); });
-  Logger.log('Modelos que aceptan generateContent con tu clave:\n' + modelos.join('\n') +
-    '\n\nModelo en uso: ' + ajuste_('MODELO_GEMINI') + '  (cámbialo con la propiedad MODELO_GEMINI)');
+}
+
+function listarModelos() {
+  try {
+    Logger.log('Modelos que aceptan generateContent con tu clave:\n' + listarModelosApi_().join('\n') +
+      '\n\nModelo en uso: ' + ajuste_('MODELO_GEMINI') + '  (cámbialo con la propiedad MODELO_GEMINI)');
+  } catch (e) { Logger.log(e.message); }
 }
 
 function probarGemini() {
@@ -142,4 +148,68 @@ function diagnostico() {
     out.push('Aún no está instalado: ' + e.message);
   }
   Logger.log(out.join('\n'));
+}
+
+// ---------------------------------------------------------------- instalación en un solo paso
+
+function probarModelo_(modelo) {
+  try {
+    generarContenido_(modelo, [{ text: 'Devuelve el JSON {"recetas":[]} y nada más.' }], esquemaReceta_());
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e };
+  }
+}
+
+/** Comprueba la clave y el modelo; si el modelo no sirve, busca y guarda uno que funcione. */
+function asegurarModelo_() {
+  const actual = ajuste_('MODELO_GEMINI');
+  let r = probarModelo_(actual);
+  if (r.ok) return { ok: true, modelo: actual };
+  if (r.error.tipo === 'cuota') return { ok: true, modelo: actual, aviso: 'No pude comprobarlo ahora (límite de uso de Gemini), pero la clave parece válida.' };
+  if (/API key|API_KEY|not valid|invalid/i.test(r.error.message) && !/model/i.test(r.error.message)) {
+    return { ok: false, motivo: 'Gemini no acepta la clave. Revisa que la hayas copiado entera y sin espacios. (' + r.error.message + ')' };
+  }
+  let nombres;
+  try { nombres = listarModelosApi_(); } catch (e) { return { ok: false, motivo: e.message }; }
+  const candidatos = ordenarModelosFlash(nombres).filter(function (n) { return n !== actual; }).slice(0, 4);
+  for (let i = 0; i < candidatos.length; i++) {
+    r = probarModelo_(candidatos[i]);
+    if (r.ok) { setProp_('MODELO_GEMINI', candidatos[i]); return { ok: true, modelo: candidatos[i], cambiado: true }; }
+  }
+  return { ok: false, motivo: 'Ningún modelo de Gemini funcionó con esta clave. Último error: ' + (r.error ? r.error.message : 'desconocido') };
+}
+
+/**
+ * LA ÚNICA FUNCIÓN QUE HAY QUE EJECUTAR: crea carpetas y hoja, comprueba la clave de Gemini
+ * (y elige un modelo que funcione) y activa el procesado automático. Es seguro repetirla.
+ * Al final escribe un veredicto claro: "TODO LISTO" o qué falta.
+ */
+function instalarTodo() {
+  const lineas = [];
+  let bien = true;
+  const ok = function (m) { lineas.push('  ✔ ' + m); };
+  const mal = function (m) { lineas.push('  ✘ ' + m); bien = false; };
+  try {
+    if (!prop_('GEMINI_API_KEY')) {
+      mal('Falta la clave de Gemini. Guárdala en Propiedades de la secuencia de comandos con el nombre GEMINI_API_KEY (paso 8 de la guía) y vuelve a ejecutar instalarTodo.');
+    } else {
+      setup();
+      ok('Carpeta "Recetario" y hoja de cálculo creadas en tu Drive');
+      const m = asegurarModelo_();
+      if (m.ok) {
+        ok('Gemini funciona (modelo ' + m.modelo + (m.cambiado ? ', elegido automáticamente' : '') + ')');
+        if (m.aviso) lineas.push('    · ' + m.aviso);
+      } else {
+        mal(m.motivo);
+      }
+      instalarTrigger();
+      ok('Procesado automático activado (cada ' + ajuste_('CADA_MIN') + ' minutos)');
+      lineas.push('');
+      lineas.push('  Carpeta donde soltar las fotos: ' + DriveApp.getFolderById(prop_('ENTRADA_ID')).getUrl());
+    }
+  } catch (e) {
+    mal('Error inesperado: ' + e.message);
+  }
+  Logger.log('\n' + (bien ? '✅ TODO LISTO' : '❌ NO ESTÁ LISTO') + '\n' + lineas.join('\n') + '\n');
 }

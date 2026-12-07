@@ -177,7 +177,9 @@ function crearEntorno() {
     }
   });
 
-  ARCHIVOS.forEach((a) => vm.runInContext(fs.readFileSync(path.join(RAIZ, a), 'utf8'), ctx, { filename: a }));
+  // MERGED=1 ejecuta las pruebas contra el archivo único que se pega en Google (INSTALAR/2-Codigo.gs)
+  const cargar = process.env.MERGED ? [path.join('INSTALAR', '2-Codigo.gs')] : ARCHIVOS;
+  cargar.forEach((a) => vm.runInContext(fs.readFileSync(path.join(RAIZ, a), 'utf8'), ctx, { filename: a }));
 
   const run = (codigo) => vm.runInContext(codigo, ctx);
   const plano = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));

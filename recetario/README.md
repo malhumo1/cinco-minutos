@@ -49,40 +49,31 @@ externas/día ([fuente](https://developers.google.com/apps-script/quotas)). Para
 
 ---
 
-## 3. Instalación (≈15 minutos, con la cuenta de Google de tu padre)
+## 3. Instalación (≈30 minutos, con la cuenta de Google de tu padre)
 
-1. Entra en <https://script.google.com> → **Nuevo proyecto** → ponle de nombre «Recetario».
-2. **⚙ Configuración del proyecto** → marca *«Mostrar el archivo de manifiesto appsscript.json en el editor»*.
-   Vuelve al editor, abre `appsscript.json` y pega el contenido de este repositorio.
-3. Crea un archivo de **Script** por cada `.gs` (`Config`, `Logica`, `Gemini`, `Datos`, `Procesador`, `Web`, `Setup`)
-   y pega su contenido (borra el `Código.gs` vacío). Crea un archivo **HTML** llamado exactamente `Index` y pega `Index.html`.
-   *(Alternativa para quien use `clasp`: `clasp push` desde esta carpeta; el `.claspignore` ya excluye tests y capturas.)*
-4. **Clave de Gemini:** entra en <https://aistudio.google.com/apikey>, crea una clave. En
-   **⚙ Configuración del proyecto → Propiedades del script → Añadir propiedad**:
+**Si quien instala no es técnico:** abre `GUIA-INSTALACION.html` (guía de 16 pasos con botones de «copiar») o la versión publicada como artefacto.
+Resumen para quien sí lo es:
 
-   | Propiedad | Valor |
-   |---|---|
-   | `GEMINI_API_KEY` | tu clave |
-   | `COMPARTIR_CON` | tu email (y los de quien más deba ver el recetario), separados por comas |
-
-   > La clave solo vive ahí. No compartas el *proyecto* de Apps Script con nadie; comparte únicamente la carpeta (el paso `COMPARTIR_CON` ya lo hace).
-5. En el editor elige la función **`setup`** → ▶ **Ejecutar**. Google pedirá permisos: *Revisar permisos →
-   Configuración avanzada → Ir a Recetario (no seguro) → Permitir*. Es normal en scripts propios sin verificar.
-   Se crea en «Mi unidad» la carpeta **Recetario** con `ENTRADA`, `Fotos de recetas`, `Errores`, `Duplicadas` y el Sheet.
-6. Ejecuta **`listarModelos`** y mira el registro de ejecución: lista los modelos que acepta tu clave. Si el modelo
-   por defecto no aparece, añade la propiedad `MODELO_GEMINI` con uno de la lista. Luego ejecuta **`probarGemini`**;
-   debe decir «OK con el modelo…».
-7. Ejecuta **`instalarTrigger`** (activa el procesado automático cada 5 minutos).
-8. **Desplegar → Nueva implementación → ⚙ Aplicación web**:
+1. <https://script.google.com> → **Nuevo proyecto** → «Recetario». **⚙ → Mostrar `appsscript.json`**.
+2. Pega el contenido de la carpeta `INSTALAR/`: `1-appsscript.json` → `appsscript.json`, `2-Codigo.gs` → `Código.gs`, `3-Index.html` → archivo HTML llamado `Index`.
+   Esos tres ficheros se generan con `python3 empaquetar.py` (concatena los `.gs` por orden); **hay que regenerarlos cada vez que cambies un `.gs` o `Index.html`**.
+   *(Alternativa con `clasp`: `clasp push` desde esta carpeta; el `.claspignore` ya excluye tests y capturas.)*
+3. Clave de Gemini (<https://aistudio.google.com/apikey>) → **⚙ → Propiedades del script** → `GEMINI_API_KEY`.
+   Opcional: `COMPARTIR_CON` con los emails (separados por comas) que deben tener acceso a la carpeta.
+4. Elige la función **`instalarTodo`** → ▶ Ejecutar. Autoriza (*Revisar permisos → Configuración avanzada → Ir a Recetario (no seguro) → Permitir*).
+   Hace de una vez: crear carpetas y Sheet, comprobar la clave, **elegir automáticamente un modelo Flash que funcione** (guardado en `MODELO_GEMINI`)
+   y activar el trigger. El registro acaba en «✅ TODO LISTO» o «❌ NO ESTÁ LISTO» con el motivo.
+   Funciones sueltas por si hacen falta: `setup`, `listarModelos`, `probarGemini`, `instalarTrigger`, `quitarTrigger`, `compartir`, `diagnostico`.
+5. **Implementar → Nueva implementación → ⚙ Aplicación web**:
    - *Ejecutar como:* **Usuario que accede a la aplicación web**
    - *Quién tiene acceso:* **Cualquier usuario con una cuenta de Google**
 
-   Copia la URL: es tu recetario. Ábrela, autoriza una vez y añádela a favoritos (en el móvil: «Añadir a pantalla de inicio»).
+   Copia la URL: es el recetario.
 
-   > Con esta configuración cada persona lee y escribe en el Sheet con *sus* permisos: quien tenga el enlace pero no tenga
-   > la carpeta compartida no ve nada. **Comprueba esto** abriendo el enlace con una cuenta de Google a la que NO hayas compartido nada.
-   > Cuando cambies el código tendrás que hacer **Desplegar → Gestionar implementaciones → ✎ → Nueva versión** para que el visor lo recoja.
-9. **Prueba:** sube 2-3 fotos de una receta a `ENTRADA`. Espera ~8 minutos (3 de margen para detectar que has terminado de subir + hasta 5 del trigger) y recarga el visor.
+   > Cada persona lee y escribe en el Sheet con *sus* permisos: quien tenga el enlace pero no la carpeta compartida no ve nada.
+   > **No está verificado con cuentas Gmail personales reales**: comprueba abriendo el enlace con una cuenta a la que NO hayas compartido nada.
+   > Al cambiar el código: **Implementar → Gestionar implementaciones → ✎ → Nueva versión**.
+6. **Prueba:** sube 2-3 fotos de una receta a `ENTRADA`. Espera ~8 minutos (3 de margen + hasta 5 del trigger) y recarga el visor.
 
 ---
 
@@ -142,8 +133,10 @@ tema oscuro, móvil e impresión. Todo contra **servicios de Google simulados**.
 | `Datos.gs` | lectura/escritura del Sheet |
 | `Procesador.gs` | el trigger: ENTRADA → Gemini → Sheet |
 | `Web.gs` | `doGet` y funciones `api_*` del visor |
-| `Setup.gs` | `setup`, `instalarTrigger`, `listarModelos`, `probarGemini`, `diagnostico`, `compartir` |
+| `Setup.gs` | `instalarTodo` (todo en uno), `setup`, `instalarTrigger`, `listarModelos`, `probarGemini`, `diagnostico`, `compartir` |
 | `Index.html` | el visor |
+| `empaquetar.py` / `INSTALAR/` | genera los 3 ficheros para pegar en Apps Script |
+| `crear_guia.py` / `GUIA-INSTALACION.html` | genera la guía paso a paso con botones de copiar (`python3 empaquetar.py && python3 crear_guia.py`) |
 | `tests/` | pruebas y simuladores de Google |
 
 **No insertes ni muevas columnas** de la hoja `Recetas`: el código las lee por posición (si lo haces, el visor te avisa).

@@ -201,3 +201,13 @@ test('ingredientesNorm y textoBusqueda', () => {
   const t = f('textoBusqueda')({ titulo: 'Tortilla', etiquetas: ['rápida'], fuente: 'Abuela', ingredientes: ings });
   assert.ok(t.includes('tortilla') && t.includes('rapida') && t.includes('abuela') && t.includes('ajo'));
 });
+
+test('ordenarModelosFlash prefiere alias -latest y estables antes que preview, y descarta lite/imagen/audio/experimentales', () => {
+  const r = f('ordenarModelosFlash')([
+    'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-image',
+    'gemini-flash-latest', 'gemini-3.0-flash-preview', 'gemini-2.0-flash-exp', 'gemini-live-2.5-flash', 'embedding-001', 'gemma-3-27b'
+  ]);
+  assert.deepEqual(r, ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.0-flash-preview'], 'estables primero; los preview, último recurso');
+  assert.deepEqual(f('ordenarModelosFlash')([]), []);
+  assert.deepEqual(f('ordenarModelosFlash')(null), []);
+});
