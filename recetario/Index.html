@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recetario</title>
+<style>
+:root{
+  --bg:#faf6ef; --panel:#fffdf9; --tinta:#2b2118; --suave:#7a6b5d; --linea:#e8dccb;
+  --acento:#b8512a; --acento-t:#fff; --dorado:#c98f1d; --ok:#4d7c4a; --aviso:#a8650d; --aviso-bg:#fdf1dc;
+  --sombra:0 2px 10px rgba(60,40,20,.08); --radio:14px; --hueco:#f1e7d6;
+}
+[data-tema="oscuro"]{
+  --bg:#16130f; --panel:#201b16; --tinta:#f1e8dc; --suave:#a89a8a; --linea:#352e26;
+  --acento:#e07a4f; --acento-t:#1a0f08; --dorado:#e0b45a; --ok:#86b883; --aviso:#e6b35a; --aviso-bg:#33280f;
+  --sombra:0 2px 10px rgba(0,0,0,.4); --hueco:#2a231c;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acento)}
+.barra{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--linea);display:flex;align-items:center;gap:8px;padding:8px 14px;box-shadow:var(--sombra)}
+.marca{font:700 1.3rem Georgia,serif;white-space:nowrap;cursor:pointer;border:0;background:none;padding:4px 6px;color:var(--tinta)}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{border:0;background:none;padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;color:var(--suave);font-weight:600}
+.nav button:hover{background:var(--hueco)}
+.nav button.act{background:var(--acento);color:var(--acento-t)}
+.nav .n{font-size:.75rem;opacity:.85;margin-left:4px}
+.herr{display:flex;gap:4px}
+.btn{border:1px solid var(--linea);background:var(--panel);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--acento)}
+.btn.prim{background:var(--acento);border-color:var(--acento);color:var(--acento-t)}
+.btn.peligro{color:#b3261e;border-color:#e3b5b1}
+.btn.ico{padding:6px 10px}
+.btn.on{background:var(--acento);color:var(--acento-t);border-color:var(--acento)}
+main{max-width:1180px;margin:0 auto;padding:20px 14px 60px}
+.cargando,.vacio-txt{color:var(--suave);text-align:center;padding:40px 10px}
+.error{background:#fdecea;color:#7a1c14;border:1px solid #f1b9b3;padding:14px 16px;border-radius:var(--radio)}
+[data-tema="oscuro"] .error{background:#3a1613;color:#f4b9b3;border-color:#6b2a24}
+.hero{background:linear-gradient(135deg,var(--acento),var(--dorado));color:#fff;border-radius:22px;padding:28px 22px;margin-bottom:22px}
+.hero h1{font-size:2rem;margin-bottom:6px}
+.hero p{margin:0 0 14px;opacity:.95}
+.hero form{display:flex;gap:8px;flex-wrap:wrap}
+.hero input{flex:1;min-width:200px;padding:12px 16px;border:0;border-radius:12px;background:#fffdf9;color:#2b2118}
+.hero .btn{border:0;color:var(--tinta)}
+.hero .btn.prim{color:var(--acento-t)}
+.fila{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 22px}
+.dato{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:8px 14px;font-size:.9rem;color:var(--suave)}
+.dato b{color:var(--tinta);font-size:1.15rem;margin-right:4px}
+h2.sec{font-size:1.35rem;margin:26px 0 12px;display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+h2.sec small{font:600 .85rem "Segoe UI",sans-serif;color:var(--suave)}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.tarjeta{background:var(--panel);border:1px solid var(--linea);border-radius:var(--radio);overflow:hidden;cursor:pointer;box-shadow:var(--sombra);display:flex;flex-direction:column;transition:transform .12s}
+.tarjeta:hover,.tarjeta:focus{transform:translateY(-2px);outline:2px solid var(--acento);outline-offset:0}
+.foto{position:relative;aspect-ratio:4/3;background:var(--hueco);display:flex;align-items:center;justify-content:center}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.foto .vacio{font-size:2.4rem;opacity:.5}
+.ins{position:absolute;top:8px;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;z-index:1}
+.ins.corazon{right:8px;background:#fff;color:#d6336c}
+.ins.revisar{left:8px;background:var(--aviso-bg);color:var(--aviso)}
+.cuerpo{padding:10px 12px 12px}
+.cuerpo h3{font-size:1.02rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta,.extra{margin:4px 0 0;font-size:.82rem;color:var(--suave)}
+.extra{color:var(--tinta)}
+.estrellas{color:var(--dorado);letter-spacing:1px}
+.rejilla.lista{grid-template-columns:1fr;gap:10px}
+.rejilla.lista .tarjeta{flex-direction:row}
+.rejilla.lista .foto{width:120px;aspect-ratio:auto;flex:none;min-height:84px}
+.rejilla.lista .cuerpo{align-self:center}
+.mas{display:block;margin:20px auto}
+.cabecera{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cabecera h1{font-size:1.6rem;flex:1}
+.camino{color:var(--suave);font-size:.9rem;margin:-6px 0 12px}
+/* categorías */
+.arbol,.arbol ul{list-style:none;margin:0;padding-left:20px}
+.arbol{padding-left:0}
+.nodo{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px}
+.nodo:hover{background:var(--hueco)}
+.nodo-nombre{border:0;background:none;cursor:pointer;font-weight:600;text-align:left;flex:0 1 auto;padding:2px 0}
+.cuenta{background:var(--hueco);color:var(--suave);border-radius:999px;padding:0 9px;font-size:.8rem}
+.gest{display:flex;gap:2px;margin-left:auto}
+.gest button{border:0;background:none;cursor:pointer;padding:2px 7px;border-radius:8px;color:var(--suave)}
+.gest button:hover{background:var(--panel);color:var(--acento)}
+/* buscador */
+.buscador{background:var(--panel);border:1px solid var(--linea);border-radius:var(--radio);padding:14px;margin-bottom:16px}
+.buscador input[type=search],.buscador input[type=text],.buscador select,.campo input,.campo select,.campo textarea{width:100%;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;background:var(--bg)}
+.buscador details{margin-top:10px}
+.buscador summary{cursor:pointer;font-weight:600;color:var(--acento)}
+.avz{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.campo label,.avz label.t{display:block;font-size:.8rem;font-weight:700;color:var(--suave);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+.marcas{display:flex;gap:14px;flex-wrap:wrap;grid-column:1/-1}
+.marcas label{display:flex;gap:6px;align-items:center;cursor:pointer;font-size:.95rem}
+.info-res{color:var(--suave);font-size:.9rem;margin:0 0 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:var(--hueco);border-radius:999px;padding:3px 11px;font-size:.85rem}
+.chip.x{cursor:pointer}
+.chip.x:after{content:" ×";opacity:.6}
+/* receta */
+.acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.acciones .sep{flex:1}
+.estrellas-in button{border:0;background:none;font-size:1.5rem;cursor:pointer;color:var(--linea);padding:0 1px}
+.estrellas-in button.on{color:var(--dorado)}
+.aviso{background:var(--aviso-bg);color:var(--aviso);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.aviso span{flex:1;min-width:200px}
+.cab{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;margin-bottom:24px}
+.galeria .principal{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radio);cursor:zoom-in;background:var(--hueco);display:block}
+.galeria .hueco{aspect-ratio:4/3;border-radius:var(--radio);background:var(--hueco);display:flex;align-items:center;justify-content:center;font-size:4rem;opacity:.6}
+.minis{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.minis img{width:72px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent;background:var(--hueco)}
+.minis img.act{border-color:var(--acento)}
+.info h1{font-size:2rem;margin-bottom:8px}
+.datos{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.datos li{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:8px 12px}
+.datos small{display:block;color:var(--suave);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+.raciones{display:flex;align-items:center;gap:8px}
+.raciones button{width:28px;height:28px;border-radius:50%;border:1px solid var(--linea);background:var(--bg);cursor:pointer;font-weight:700}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:30px}
+.cols h2{font-size:1.4rem;border-bottom:2px solid var(--acento);padding-bottom:6px;margin-bottom:10px}
+.ing-sec{font:700 .85rem "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--acento);margin:14px 0 4px}
+.ings{list-style:none;padding:0;margin:0}
+.ings li{padding:6px 0;border-bottom:1px dashed var(--linea);display:flex;gap:8px}
+.ings .c{font-weight:700;min-width:64px;white-space:nowrap}
+.ings .nt{color:var(--suave);font-size:.9rem}
+.pasos{padding:0;margin:0;list-style:none;counter-reset:p}
+.pasos li{counter-increment:p;position:relative;padding:0 0 14px 44px}
+.pasos li:before{content:counter(p);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--acento);color:var(--acento-t);display:flex;align-items:center;justify-content:center;font-weight:700}
+.notas{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.notas textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--linea);border-radius:10px;background:var(--panel);resize:vertical}
+.nota-ia{background:var(--hueco);border-radius:12px;padding:10px 14px;margin-top:18px;color:var(--suave)}
+/* editor */
+.form{display:grid;gap:14px;max-width:820px}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.campo textarea{min-height:140px;resize:vertical}
+.campo small{color:var(--suave)}
+.cats-sel{max-height:220px;overflow:auto;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.cats-sel label{display:flex;gap:8px;align-items:center;padding:2px 0;cursor:pointer}
+.barra-form{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0}
+/* diálogo y avisos */
+dialog{border:1px solid var(--linea);border-radius:var(--radio);background:var(--panel);color:var(--tinta);padding:20px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin-bottom:10px}
+dialog input,dialog select{width:100%;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;background:var(--bg);margin:6px 0 14px}
+dialog .fin{display:flex;gap:8px;justify-content:flex-end}
+dialog .fin.inv{flex-direction:row-reverse}
+dialog.foto-grande{max-width:96vw;padding:10px;background:#000}
+dialog.foto-grande img{max-width:92vw;max-height:80vh;display:block;margin:0 auto}
+dialog.foto-grande .fin{justify-content:space-between;margin-top:8px;color:#fff}
+dialog.foto-grande a{color:#fff}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+#toast.ver{opacity:1}
+#toast.mal{background:#b3261e;color:#fff}
+@media (max-width:760px){
+  .cab,.cols{grid-template-columns:1fr}
+  .info h1{font-size:1.6rem}
+  .hero h1{font-size:1.6rem}
+  .rejilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .herr .txt{display:none}
+  .barra{flex-wrap:wrap;row-gap:2px}
+  .herr{margin-left:auto}
+  .nav{order:3;flex-basis:100%;padding-bottom:2px}
+  main{padding-top:14px}
+}
+@media (max-width:520px){
+  .acciones .txt{display:none}
+  .acciones .btn{padding:8px 12px}
+}
+@media print{
+  .raciones button{display:none}
+  .barra,.acciones,.no-imp,#toast,.minis,.mas{display:none!important}
+  body{background:#fff;color:#000;font-size:12pt}
+  main{max-width:none;padding:0}
+  .cab{grid-template-columns:1fr 1fr}
+  .galeria .principal{max-height:7cm}
+  .datos li,.notas textarea{border-color:#ccc;background:#fff}
+  .cols h2{border-color:#000}
+  .pasos li:before{background:#000;color:#fff}
+  .notas textarea{border:1px solid #ccc;min-height:60px}
+  *{box-shadow:none!important}
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <button class="marca" id="marca" title="Inicio">🍲 Recetario</button>
+  <nav class="nav" id="nav"></nav>
+  <div class="herr">
+    <button class="btn ico" id="b-vista" title="Cambiar entre cuadrícula y lista">▦</button>
+    <button class="btn ico" id="b-tema" title="Tema claro / oscuro">🌙</button>
+    <button class="btn ico" id="b-recargar" title="Actualizar recetas">⟳</button>
+  </div>
+</header>
+<main id="app"><p class="cargando">Cargando tu recetario…</p></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ============================================================ utilidades */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const app = $('#app');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const fotoUrl = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
+/** ¿Alguna palabra del texto EMPIEZA por t? ("pollo" no casa con "repollo"; "limon" sí con "limones"). Ambos normalizados. */
+const prefijoPalabra = (texto, t) => !!t && new RegExp('(^| )' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(texto);
+const BASICOS = ['sal', 'agua', 'aceite', 'pimienta', 'aceite de oliva', 'sal fina', 'sal gorda'];
+
+function srv(fn, ...args) {
+  return new Promise((ok, ko) => {
+    if (typeof google === 'undefined' || !google.script) { ko(new Error('Esta página solo funciona dentro de la Web App de Apps Script.')); return; }
+    google.script.run
+      .withSuccessHandler((r) => { if (r && r.ok === false) ko(new Error(r.error)); else ok(r && 'datos' in r ? r.datos : r); })
+      .withFailureHandler((e) => ko(new Error((e && e.message) || String(e))))[fn](...args);
+  });
+}
+
+function fmtMin(m) {
+  if (!m) return '';
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? h + ' h' + (r ? ' ' + String(r).padStart(2, '0') + ' min' : '') : r + ' min';
+}
+function fmtCant(n) {
+  if (n == null || isNaN(n)) return '';
+  const r = Math.round(n * 100) / 100;
+  const ent = Math.floor(r + 1e-9), fr = r - ent;
+  const mapa = [[0.25, '¼'], [0.5, '½'], [0.75, '¾'], [0.33, '⅓'], [0.67, '⅔']];
+  for (const [v, s] of mapa) if (Math.abs(fr - v) < 0.02) return (ent ? ent : '') + s;
+  return String(r).replace('.', ',');
+}
+function fmtFecha(ms) { return ms ? new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+function fmtIso(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? fmtFecha(new Date(+m[1], +m[2] - 1, +m[3]).getTime()) : ''; }
+
+let toastT;
+function aviso(msg, mal) {
+  const t = $('#toast');
+  t.textContent = msg; t.className = 'ver' + (mal ? ' mal' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, mal ? 5000 : 2200);
+}
+const errorHtml = (m, volver) => '<div class="error"><b>No se pudo cargar.</b><br>' + esc(m) + '</div><p><button class="btn" id="reintentar">Reintentar</button>' + (volver ? ' <button class="btn" id="atras">Volver</button>' : '') + '</p>';
+
+/* diálogos propios (alert/prompt/confirm del navegador pueden estar bloqueados en la web app) */
+function dialogo(html, clase) {
+  return new Promise((res) => {
+    const d = $('#dlg');
+    d.className = clase || '';
+    d.innerHTML = html;
+    d.returnValue = '';
+    d.onclose = () => res(d.returnValue);
+    d.showModal();
+  });
+}
+async function pedirTexto(titulo, valor, ayuda) {
+  const r = await dialogo('<form method="dialog"><h3>' + esc(titulo) + '</h3>' + (ayuda ? '<p class="meta">' + esc(ayuda) + '</p>' : '') +
+    '<input id="d-in" value="' + esc(valor || '') + '" autocomplete="off"><div class="fin inv"><button class="btn prim" value="si">Aceptar</button><button class="btn" value="no" formnovalidate>Cancelar</button></div></form>');
+  const v = ($('#d-in') || {}).value;
+  return r === 'si' && v && v.trim() ? v.trim() : null;
+}
+async function confirmar(texto, etiqueta, peligro) {
+  const r = await dialogo('<form method="dialog"><h3>' + esc(texto) + '</h3><div class="fin"><button class="btn" value="no">Cancelar</button><button class="btn ' + (peligro ? 'peligro' : 'prim') + '" value="si">' + esc(etiqueta || 'Aceptar') + '</button></div></form>');
+  return r === 'si';
+}
+async function elegirCat(titulo, excluir, conRaiz) {
+  const ops = aplanarCats().filter((c) => c.id !== 'sin-clasificar' && !(excluir && excluir.has(c.id)));
+  const html = '<form method="dialog"><h3>' + esc(titulo) + '</h3><select id="d-sel">' + (conRaiz ? '<option value="">(Nivel superior)</option>' : '') +
+    ops.map((c) => '<option value="' + esc(c.id) + '">' + '— '.repeat(c.n) + esc(c.nombre) + '</option>').join('') +
+    '</select><div class="fin inv"><button class="btn prim" value="si">Aceptar</button><button class="btn" value="no" formnovalidate>Cancelar</button></div></form>';
+  const r = await dialogo(html);
+  return r === 'si' ? $('#d-sel').value : null;
+}
+
+/* ============================================================ estado */
+const filtroVacio = () => ({ q: '', cat: '', inc: '', exc: '', tmax: 0, dif: [], vmin: 0, tags: '', fav: false, quiero: false, nunca: false, revisar: false, pasos: false, orden: 'relevancia' });
+const S = {
+  idx: [], cats: [], porId: {}, hijos: {}, desc: {}, cuentas: {}, cache: {}, usuario: '',
+  vista: 'inicio', p: {}, pila: [], modo: 'rejilla', f: filtroVacio(), cargadoEn: 0, pasosCache: {}, gestionar: false, casa: [], editando: false
+};
+
+function prepararIndice() {
+  S.idx.forEach((r) => { r._t = norm(r.t); r._tx = norm([r.t, r.tg.join(' '), r.fu, r.ing.join(' ')].join(' ')); });
+  S.porId = {}; S.hijos = {}; S.desc = {};
+  S.cats.forEach((c) => { S.porId[c.id] = c; });
+  S.cats.forEach((c) => { const p = c.padre && S.porId[c.padre] ? c.padre : ''; (S.hijos[p] = S.hijos[p] || []).push(c); });
+  Object.values(S.hijos).forEach((l) => l.sort((a, b) => (a.id === 'sin-clasificar') - (b.id === 'sin-clasificar') || a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es')));
+  const cnt = {};
+  S.idx.forEach((r) => {
+    const vistos = new Set();
+    r.c.forEach((c) => { let id = c, g = 0; while (id && g++ < 30) { vistos.add(id); id = (S.porId[id] || {}).padre; } });
+    vistos.forEach((id) => { cnt[id] = (cnt[id] || 0) + 1; });
+  });
+  S.cuentas = cnt;
+}
+function descendientes(id) {
+  if (S.desc[id]) return S.desc[id];
+  const s = new Set([id]);
+  const rec = (x) => (S.hijos[x] || []).forEach((c) => { s.add(c.id); rec(c.id); });
+  rec(id);
+  return (S.desc[id] = s);
+}
+function aplanarCats() {
+  const out = [];
+  const rec = (p, n) => (S.hijos[p] || []).forEach((c) => { out.push({ id: c.id, nombre: c.nombre, n }); rec(c.id, n + 1); });
+  rec('', 0);
+  return out;
+}
+const rutaCat = (id) => { const r = []; let c = S.porId[id], g = 0; while (c && g++ < 30) { r.unshift(c.nombre); c = S.porId[c.padre]; } return r.join(' › '); };
+
+/* ============================================================ navegación */
+const NAV = [['inicio', 'Inicio'], ['categorias', 'Categorías'], ['buscar', 'Buscar'], ['casa', 'En casa'], ['favoritas', 'Favoritas'], ['quiero', 'Quiero hacer'], ['revisar', 'Por revisar']];
+function pintarNav() {
+  const cuenta = { favoritas: S.idx.filter((r) => r.f).length, quiero: S.idx.filter((r) => r.q).length, revisar: S.idx.filter((r) => r.e === 'Por revisar').length };
+  $('#nav').innerHTML = NAV.map(([k, t]) => '<button data-v="' + k + '"' + (S.vista === k || (S.vista === 'lista' && S.p.nav === k) ? ' class="act"' : '') + '>' + t + (cuenta[k] ? '<span class="n">' + cuenta[k] + '</span>' : '') + '</button>').join('');
+}
+function irNav(k) {
+  S.pila = [];
+  if (k === 'favoritas') return ir('lista', { nav: 'favoritas', titulo: '♥ Favoritas', fn: (r) => r.f, orden: 'nombre' }, true);
+  if (k === 'quiero') return ir('lista', { nav: 'quiero', titulo: '🔖 Quiero hacer', fn: (r) => r.q, orden: 'recientes' }, true);
+  if (k === 'revisar') return ir('lista', { nav: 'revisar', titulo: '⚠ Por revisar', fn: (r) => r.e === 'Por revisar', orden: 'recientes', ayuda: 'Recetas que la lectura automática marcó como dudosas. Ábrelas, corrige lo que haga falta y pulsa «Marcar como revisada».' }, true);
+  ir(k, {}, true);
+}
+function ir(vista, p, sinPila) {
+  if (!sinPila) S.pila.push({ vista: S.vista, p: S.p, y: window.scrollY });
+  S.vista = vista; S.p = p || {};
+  pintar(); window.scrollTo(0, 0);
+}
+function volver() {
+  const a = S.pila.pop();
+  if (!a) { ir('inicio', {}, true); return; }
+  S.vista = a.vista; S.p = a.p; pintar(); window.scrollTo(0, a.y || 0);
+}
+function pintar() {
+  pintarNav();
+  $('#b-vista').textContent = S.modo === 'rejilla' ? '☰' : '▦';
+  ({ inicio: vInicio, categorias: vCategorias, buscar: vBuscar, casa: vCasa, lista: vLista, receta: vReceta, editar: vEditar })[S.vista]();
+}
+
+/* ============================================================ tarjetas y listas */
+function tarjeta(r, extra) {
+  const meta = [];
+  if (r.tt) meta.push('⏱ ' + fmtMin(r.tt));
+  if (r.d) meta.push(r.d);
+  return '<article class="tarjeta" data-id="' + esc(r.id) + '" tabindex="0" role="button" aria-label="' + esc(r.t) + '">' +
+    '<div class="foto"><span class="vacio">🍲</span>' + (r.fo ? '<img loading="lazy" alt="" data-quitar src="' + fotoUrl(r.fo, 480) + '">' : '') +
+    (r.f ? '<span class="ins corazon">♥</span>' : '') + (r.e === 'Por revisar' ? '<span class="ins revisar">Revisar</span>' : '') + '</div>' +
+    '<div class="cuerpo"><h3>' + esc(r.t) + '</h3><p class="meta">' + esc(meta.join(' · ')) + (r.v ? ' <span class="estrellas">' + '★'.repeat(r.v) + '</span>' : '') + '</p>' +
+    (extra ? '<p class="extra">' + extra + '</p>' : '') + '</div></article>';
+}
+function montarLista(cont, items, opts) {
+  opts = opts || {};
+  let n = 48;
+  const dibujar = () => {
+    if (!items.length) { cont.innerHTML = '<p class="vacio-txt">' + (opts.vacio || 'No hay recetas aquí todavía.') + '</p>'; return; }
+    cont.innerHTML = '<div class="rejilla' + (S.modo === 'lista' ? ' lista' : '') + '">' + items.slice(0, n).map((r) => tarjeta(r, opts.extra && opts.extra(r))).join('') + '</div>' +
+      (items.length > n ? '<button class="btn mas">Mostrar más (' + (items.length - n) + ')</button>' : '');
+    const b = $('.mas', cont);
+    if (b) b.onclick = () => { n += 48; dibujar(); };
+  };
+  dibujar();
+}
+function ordenar(items, orden, tokens) {
+  const a = items.slice();
+  const cmp = {
+    nombre: (x, y) => x._t.localeCompare(y._t, 'es'),
+    recientes: (x, y) => y.cr - x.cr,
+    tiempo: (x, y) => (x.tt || 9999) - (y.tt || 9999),
+    valoracion: (x, y) => y.v - x.v || x._t.localeCompare(y._t, 'es'),
+    cocinada: (x, y) => (x.u || 0) - (y.u || 0),
+    relevancia: (x, y) => puntos(y, tokens) - puntos(x, tokens) || x._t.localeCompare(y._t, 'es')
+  }[orden] || (() => 0);
+  return a.sort(cmp);
+}
+function puntos(r, tokens) {
+  let p = r.v * 0.1 + (r.f ? 0.2 : 0);
+  (tokens || []).forEach((t) => { if (r._t.includes(t)) p += 3; if (r._t.startsWith(t)) p += 1; });
+  return p;
+}
+const SELECT_ORDEN = '<option value="relevancia">Relevancia</option><option value="nombre">Nombre (A-Z)</option><option value="recientes">Más recientes</option><option value="tiempo">Más rápidas</option><option value="valoracion">Mejor valoradas</option><option value="cocinada">Menos cocinadas / nunca</option>';
+
+/* ============================================================ vista: inicio */
+function vInicio() {
+  const total = S.idx.length;
+  if (!total) {
+    app.innerHTML = '<div class="hero"><h1>Tu recetario está vacío</h1><p>Suelta una foto de una receta en la carpeta <b>ENTRADA</b> de Drive y aparecerá aquí sola en unos minutos.</p></div>' +
+      '<p class="vacio-txt">Si ya has subido fotos y no aparecen, revisa la hoja «Registro» del Sheet o ejecuta <code>diagnostico()</code> en el editor de Apps Script.</p>';
+    return;
+  }
+  const rev = S.idx.filter((r) => r.e === 'Por revisar').length;
+  const recientes = ordenar(S.idx, 'recientes').slice(0, 12);
+  const quiero = S.idx.filter((r) => r.q).slice(0, 6);
+  app.innerHTML = '<div class="hero"><h1>¿Qué cocinamos hoy?</h1><p>' + total.toLocaleString('es-ES') + ' recetas guardadas</p>' +
+    '<form id="f-inicio"><input type="search" id="q-inicio" placeholder="Busca por nombre, ingrediente, etiqueta…" autocomplete="off"><button class="btn prim">Buscar</button>' +
+    '<button type="button" class="btn" id="b-sorpresa">🎲 Sorpréndeme</button><button type="button" class="btn" id="b-casa">🥕 Con lo que tengo</button></form></div>' +
+    '<div class="fila"><span class="dato"><b>' + total.toLocaleString('es-ES') + '</b>recetas</span><span class="dato"><b>' + S.idx.filter((r) => r.f).length + '</b>favoritas</span>' +
+    '<span class="dato"><b>' + S.idx.filter((r) => !r.u).length + '</b>sin cocinar nunca</span>' + (rev ? '<span class="dato"><b>' + rev + '</b>por revisar</span>' : '') + '</div>' +
+    '<h2 class="sec">Recién añadidas</h2><div id="l-rec"></div>' +
+    (quiero.length ? '<h2 class="sec">Quiero hacer <small><a href="#" id="ver-quiero">ver todas</a></small></h2><div id="l-q"></div>' : '');
+  montarLista($('#l-rec'), recientes);
+  if (quiero.length) montarLista($('#l-q'), quiero);
+  $('#f-inicio').onsubmit = (e) => { e.preventDefault(); S.f = filtroVacio(); S.f.q = $('#q-inicio').value; irNav('buscar'); };
+  $('#b-sorpresa').onclick = sorpresa;
+  $('#b-casa').onclick = () => irNav('casa');
+  const vq = $('#ver-quiero'); if (vq) vq.onclick = (e) => { e.preventDefault(); irNav('quiero'); };
+}
+function sorpresa() {
+  const pool = S.idx.length ? S.idx : [];
+  if (!pool.length) return;
+  const sin = pool.filter((r) => !r.u);
+  const lista = sin.length ? sin : pool;
+  abrirReceta(lista[Math.floor(Math.random() * lista.length)].id);
+}
+
+/* ============================================================ vista: categorías */
+function vCategorias() {
+  const g = S.gestionar;
+  const arbol = (padre) => (S.hijos[padre] || []).map((c) => {
+    const fijo = c.id === 'sin-clasificar';
+    return '<li><div class="nodo"><button class="nodo-nombre" data-ir="' + esc(c.id) + '">' + esc(c.nombre) + '</button><span class="cuenta">' + (S.cuentas[c.id] || 0) + '</span>' +
+      (g && !fijo ? '<span class="gest"><button data-act="sub" data-id="' + esc(c.id) + '" title="Añadir subcategoría">＋</button><button data-act="ren" data-id="' + esc(c.id) + '" title="Renombrar">✎</button><button data-act="mov" data-id="' + esc(c.id) + '" title="Mover">⇄</button><button data-act="del" data-id="' + esc(c.id) + '" title="Borrar">🗑</button></span>' : '') +
+      '</div>' + ((S.hijos[c.id] || []).length ? '<ul>' + arbol(c.id) + '</ul>' : '') + '</li>';
+  }).join('');
+  app.innerHTML = '<div class="cabecera"><h1>Categorías</h1><button class="btn' + (g ? ' on' : '') + '" id="b-gest">' + (g ? '✔ Terminar de editar' : '✎ Editar categorías') + '</button>' +
+    (g ? '<button class="btn prim" id="b-nueva">＋ Nueva categoría</button>' : '') + '</div>' +
+    (g ? '<p class="camino">Pulsa ＋ para crear una subcategoría dentro de otra, ✎ para renombrar, ⇄ para moverla y 🗑 para borrarla (sus recetas no se pierden: pasan a «Sin clasificar» si se quedan sin ninguna).</p>' : '') +
+    '<ul class="arbol">' + arbol('') + '</ul>';
+  $('#b-gest').onclick = () => { S.gestionar = !S.gestionar; vCategorias(); };
+  if (g) $('#b-nueva').onclick = () => crearCat('');
+  $$('.nodo-nombre').forEach((b) => { b.onclick = () => ir('lista', { titulo: rutaCat(b.dataset.ir), cat: b.dataset.ir, orden: 'nombre', fn: (r) => r.c.some((c) => descendientes(b.dataset.ir).has(c)) }); });
+  $$('.gest button').forEach((b) => { b.onclick = () => accionCat(b.dataset.act, b.dataset.id); });
+}
+async function cambioCats(promesa, msg) {
+  try {
+    S.cats = await promesa;
+    prepararIndice();
+    // el servidor devuelve solo las categorías; recargamos el índice para recontar y reflejar reasignaciones
+    const d = await srv('api_cargar'); S.idx = d.indice; S.cats = d.categorias; S.cache = {}; prepararIndice();
+    aviso(msg); pintar();
+  } catch (e) { aviso(e.message, true); }
+}
+async function crearCat(padre) {
+  const n = await pedirTexto(padre ? 'Nueva subcategoría de «' + S.porId[padre].nombre + '»' : 'Nueva categoría', '');
+  if (n) cambioCats(srv('api_catCrear', n, padre), 'Categoría creada');
+}
+async function accionCat(act, id) {
+  const c = S.porId[id];
+  if (act === 'sub') return crearCat(id);
+  if (act === 'ren') { const n = await pedirTexto('Renombrar «' + c.nombre + '»', c.nombre); if (n) cambioCats(srv('api_catRenombrar', id, n), 'Renombrada'); return; }
+  if (act === 'mov') { const d = await elegirCat('Mover «' + c.nombre + '» dentro de…', descendientes(id), true); if (d !== null) cambioCats(srv('api_catMover', id, d), 'Movida'); return; }
+  if (act === 'del') {
+    const n = S.cuentas[id] || 0;
+    if (await confirmar('¿Borrar «' + c.nombre + '»?' + (n ? ' Sus ' + n + ' recetas no se borran.' : ''), 'Borrar', true)) cambioCats(srv('api_catBorrar', id), 'Categoría borrada');
+  }
+}
+
+/* ============================================================ vista: lista genérica */
+function vLista() {
+  const p = S.p;
+  const base = S.idx.filter(p.fn);
+  app.innerHTML = '<div class="cabecera"><button class="btn" id="atras">← Volver</button><h1>' + esc(p.titulo) + '</h1><select id="ord" class="btn">' + SELECT_ORDEN.replace('<option value="relevancia">Relevancia</option>', '') + '</select></div>' +
+    (p.ayuda ? '<p class="camino">' + esc(p.ayuda) + '</p>' : '') + '<p class="info-res">' + base.length + ' recetas</p><div id="res"></div>';
+  $('#ord').value = p.orden || 'nombre';
+  const dib = () => montarLista($('#res'), ordenar(base, $('#ord').value), { vacio: p.vacio || 'No hay recetas en esta sección.' });
+  $('#ord').onchange = dib; dib();
+  $('#atras').onclick = () => (S.pila.length ? volver() : irNav('inicio'));
+}
+
+/* ============================================================ vista: buscar */
+function coincide(r, f, pasos) {
+  const toks = norm(f.q).split(' ').filter(Boolean);
+  if (toks.length && !toks.every((t) => r._tx.includes(t)) && !(pasos && pasos.has(r.id))) return false;
+  if (f.cat && !r.c.some((c) => descendientes(f.cat).has(c))) return false;
+  const inc = norm(f.inc).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  if (inc.length && !inc.every((t) => r.ing.some((i) => prefijoPalabra(i, t)))) return false;
+  const exc = norm(f.exc).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  if (exc.length && exc.some((t) => r.ing.some((i) => prefijoPalabra(i, t)))) return false;
+  if (f.tmax && !(r.tt && r.tt <= f.tmax)) return false;
+  if (f.dif.length && !f.dif.includes(r.d)) return false;
+  if (f.vmin && r.v < f.vmin) return false;
+  const tags = norm(f.tags).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  if (tags.length && !tags.every((t) => r.tg.some((g) => norm(g).includes(t)))) return false;
+  if (f.fav && !r.f) return false;
+  if (f.quiero && !r.q) return false;
+  if (f.nunca && r.u) return false;
+  if (f.revisar && r.e !== 'Por revisar') return false;
+  return true;
+}
+function vBuscar() {
+  const f = S.f;
+  const cats = '<option value="">Todas</option>' + aplanarCats().map((c) => '<option value="' + esc(c.id) + '">' + '— '.repeat(c.n) + esc(c.nombre) + '</option>').join('');
+  const avanzadaAbierta = f.cat || f.inc || f.exc || f.tmax || f.dif.length || f.vmin || f.tags || f.fav || f.quiero || f.nunca || f.revisar || f.pasos;
+  app.innerHTML = '<div class="buscador"><input type="search" id="f-q" placeholder="Busca por nombre, ingrediente, etiqueta o fuente…" autocomplete="off">' +
+    '<details id="avz"' + (avanzadaAbierta ? ' open' : '') + '><summary>Búsqueda avanzada</summary><div class="avz">' +
+    '<div class="campo"><label class="t">Categoría (incluye subcategorías)</label><select id="f-cat">' + cats + '</select></div>' +
+    '<div class="campo"><label class="t">Con ingredientes</label><input type="text" id="f-inc" placeholder="pollo, limón" autocomplete="off"></div>' +
+    '<div class="campo"><label class="t">Sin ingredientes</label><input type="text" id="f-exc" placeholder="nata, cacahuete" autocomplete="off"></div>' +
+    '<div class="campo"><label class="t">Tiempo máximo</label><select id="f-tmax"><option value="0">Cualquiera</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></div>' +
+    '<div class="campo"><label class="t">Valoración mínima</label><select id="f-vmin"><option value="0">Cualquiera</option><option value="3">★★★ o más</option><option value="4">★★★★ o más</option><option value="5">★★★★★</option></select></div>' +
+    '<div class="campo"><label class="t">Etiquetas</label><input type="text" id="f-tags" placeholder="navidad, rápida" autocomplete="off"></div>' +
+    '<div class="campo"><label class="t">Ordenar por</label><select id="f-orden">' + SELECT_ORDEN + '</select></div>' +
+    '<div class="marcas"><span class="t" style="font-size:.8rem;font-weight:700;color:var(--suave)">DIFICULTAD</span>' +
+    ['Fácil', 'Media', 'Difícil'].map((d) => '<label><input type="checkbox" class="f-dif" value="' + d + '"> ' + d + '</label>').join('') + '</div>' +
+    '<div class="marcas"><label><input type="checkbox" id="f-fav"> Solo favoritas</label><label><input type="checkbox" id="f-quiero"> Quiero hacer</label><label><input type="checkbox" id="f-nunca"> Nunca cocinadas</label><label><input type="checkbox" id="f-revisar"> Por revisar</label><label><input type="checkbox" id="f-pasos"> Buscar también en pasos y notas</label></div>' +
+    '</div><p><button class="btn" id="f-limpiar">Limpiar filtros</button></p></details></div>' +
+    '<p class="info-res" id="info"></p><div id="res"></div>';
+
+  const set = (id, v) => { $(id).value = v; };
+  set('#f-q', f.q); set('#f-cat', f.cat); set('#f-inc', f.inc); set('#f-exc', f.exc); set('#f-tmax', f.tmax); set('#f-vmin', f.vmin); set('#f-tags', f.tags); set('#f-orden', f.orden);
+  $$('.f-dif').forEach((c) => { c.checked = f.dif.includes(c.value); });
+  [['fav', '#f-fav'], ['quiero', '#f-quiero'], ['nunca', '#f-nunca'], ['revisar', '#f-revisar'], ['pasos', '#f-pasos']].forEach(([k, id]) => { $(id).checked = f[k]; });
+
+  let t;
+  const leer = () => {
+    f.q = $('#f-q').value; f.cat = $('#f-cat').value; f.inc = $('#f-inc').value; f.exc = $('#f-exc').value;
+    f.tmax = +$('#f-tmax').value; f.vmin = +$('#f-vmin').value; f.tags = $('#f-tags').value; f.orden = $('#f-orden').value;
+    f.dif = $$('.f-dif').filter((c) => c.checked).map((c) => c.value);
+    f.fav = $('#f-fav').checked; f.quiero = $('#f-quiero').checked; f.nunca = $('#f-nunca').checked; f.revisar = $('#f-revisar').checked; f.pasos = $('#f-pasos').checked;
+  };
+  const resultados = async () => {
+    let pasos = null;
+    const q = norm(f.q);
+    if (f.pasos && q) {
+      if (!S.pasosCache[q]) { $('#info').textContent = 'Buscando también en los pasos…'; try { S.pasosCache[q] = new Set(await srv('api_buscarEnPasos', f.q)); } catch (e) { aviso(e.message, true); S.pasosCache[q] = new Set(); } }
+      pasos = S.pasosCache[q];
+    }
+    if (!$('#res')) return;
+    const toks = q.split(' ').filter(Boolean);
+    const items = ordenar(S.idx.filter((r) => coincide(r, f, pasos)), f.orden === 'relevancia' && !toks.length ? 'nombre' : f.orden, toks);
+    $('#info').textContent = items.length.toLocaleString('es-ES') + ' de ' + S.idx.length.toLocaleString('es-ES') + ' recetas';
+    montarLista($('#res'), items, { vacio: 'Ninguna receta coincide con esa búsqueda.' });
+  };
+  const cambio = () => { leer(); clearTimeout(t); t = setTimeout(resultados, 150); };
+  $$('.buscador input, .buscador select').forEach((el) => { el.addEventListener('input', cambio); el.addEventListener('change', cambio); });
+  $('#f-limpiar').onclick = () => { S.f = filtroVacio(); vBuscar(); };
+  resultados();
+  if (!f.q) $('#f-q').focus();
+}
+
+/* ============================================================ vista: con lo que tengo en casa */
+function vCasa() {
+  app.innerHTML = '<div class="cabecera"><h1>🥕 ¿Qué puedo cocinar?</h1></div><p class="camino">Escribe lo que tienes en casa (uno a uno, con Intro o coma). Se ordenan las recetas por lo cerca que estás de poder hacerlas; sal, agua, aceite y pimienta se dan por supuestos.</p>' +
+    '<div class="buscador"><input type="text" id="c-in" placeholder="pollo, limón, arroz…" autocomplete="off"><div class="chips" id="c-chips"></div></div><div id="res"></div>';
+  const dibujar = () => {
+    $('#c-chips').innerHTML = S.casa.map((c, i) => '<span class="chip x" data-i="' + i + '">' + esc(c) + '</span>').join('');
+    $$('#c-chips .chip').forEach((el) => { el.onclick = () => { S.casa.splice(+el.dataset.i, 1); dibujar(); }; });
+    if (!S.casa.length) { $('#res').innerHTML = '<p class="vacio-txt">Añade ingredientes para ver qué puedes cocinar.</p>'; return; }
+    const toks = S.casa.map(norm);
+    const out = [];
+    S.idx.forEach((r) => {
+      const rel = r.ing.filter((i) => !BASICOS.includes(i));
+      if (!rel.length) return;
+      const tengo = rel.filter((i) => toks.some((t) => t.length >= 3 && (prefijoPalabra(i, t) || (i.length >= 3 && prefijoPalabra(t, i)))));
+      if (!tengo.length) return;
+      out.push({ r, tengo: tengo.length, total: rel.length, faltan: rel.filter((i) => !tengo.includes(i)) });
+    });
+    out.sort((a, b) => (b.tengo / b.total) - (a.tengo / a.total) || a.faltan.length - b.faltan.length || b.r.v - a.r.v);
+    const mapa = {}; out.forEach((o) => { mapa[o.r.id] = o; });
+    montarLista($('#res'), out.map((o) => o.r), {
+      vacio: 'Ninguna receta usa esos ingredientes.',
+      extra: (r) => { const o = mapa[r.id]; return o.faltan.length ? 'Tienes ' + o.tengo + '/' + o.total + ' · faltan: ' + esc(o.faltan.slice(0, 3).join(', ')) + (o.faltan.length > 3 ? '…' : '') : '✔ Tienes todo'; }
+    });
+  };
+  const añadir = () => {
+    const v = $('#c-in').value;
+    v.split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => { if (!S.casa.some((c) => norm(c) === norm(x))) S.casa.push(x); });
+    $('#c-in').value = ''; dibujar();
+  };
+  $('#c-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); añadir(); } });
+  $('#c-in').addEventListener('blur', añadir);
+  dibujar(); $('#c-in').focus();
+}
+
+/* ============================================================ vista: receta */
+function abrirReceta(id) { ir('receta', { id }); }
+function sincIndice(r) {
+  const x = S.idx.find((i) => i.id === r.id);
+  if (!x) return;
+  const ing = []; r.ingredientes.forEach((i) => { const n = norm(i.nombre); if (n && !ing.includes(n)) ing.push(n); });
+  Object.assign(x, { t: r.titulo, c: r.categoria_ids, tg: r.etiquetas, fu: r.fuente, ing, tt: r.t_total || 0, d: r.dificultad, v: r.valoracion, f: r.favorita, q: r.quiero_hacer, e: r.estado, u: r.ultima_cocinada ? new Date(r.ultima_cocinada + 'T12:00:00').getTime() : 0 });
+  x._t = norm(x.t); x._tx = norm([x.t, x.tg.join(' '), x.fu, x.ing.join(' ')].join(' '));
+  S.cuentas = null; prepararIndice();
+}
+async function guardar(id, cambios, msg) {
+  try {
+    const r = await srv('api_guardarReceta', id, cambios);
+    S.cache[id] = r; sincIndice(r); if (msg) aviso(msg);
+    return r;
+  } catch (e) { aviso('No se pudo guardar: ' + e.message, true); throw e; }
+}
+function ingredientesHtml(r, n) {
+  const factor = r.raciones && n ? n / r.raciones : 1;
+  let sec = null, html = '';
+  r.ingredientes.forEach((i) => {
+    if ((i.seccion || '') !== sec) { sec = i.seccion || ''; if (sec) html += '<div class="ing-sec">' + esc(sec) + '</div>'; }
+    const cant = i.cantidad_num != null && factor !== 1 ? fmtCant(i.cantidad_num * factor) : (i.cantidad_texto || fmtCant(i.cantidad_num));
+    html += '<li><span class="c">' + esc([cant, i.unidad].filter(Boolean).join(' ')) + '</span><span>' + esc(i.nombre) + (i.nota ? ' <span class="nt">(' + esc(i.nota) + ')</span>' : '') + '</span></li>';
+  });
+  return html ? '<ul class="ings">' + html + '</ul>' : '<p class="vacio-txt">Sin ingredientes.</p>';
+}
+async function vReceta() {
+  const id = S.p.id;
+  let r = S.cache[id];
+  if (!r) {
+    app.innerHTML = '<p class="cargando">Abriendo receta…</p>';
+    try { r = await srv('api_receta', id); S.cache[id] = r; } catch (e) { app.innerHTML = errorHtml(e.message, true); return; }
+  }
+  let n = S.p.n || r.raciones || 0;
+  const ruta = r.categoria_ids.map(rutaCat).filter(Boolean);
+  const est = (v) => [1, 2, 3, 4, 5].map((k) => '<button data-v="' + k + '" class="' + (k <= v ? 'on' : '') + '" aria-label="' + k + ' estrellas">★</button>').join('');
+  app.innerHTML = '<article class="receta">' +
+    '<div class="acciones no-imp"><button class="btn" id="atras">← Volver</button><span class="estrellas-in" id="est" title="Tu valoración">' + est(r.valoracion) + '</span><span class="sep"></span>' +
+    '<button class="btn ico' + (r.favorita ? ' on' : '') + '" id="b-fav" title="Favorita">♥ <span class="txt">Favorita</span></button>' +
+    '<button class="btn ico' + (r.quiero_hacer ? ' on' : '') + '" id="b-quiero" title="Quiero hacerla">🔖 <span class="txt">Quiero hacerla</span></button>' +
+    '<button class="btn ico" id="b-coc" title="Marcar como cocinada hoy">✔ <span class="txt">La he cocinado</span></button>' +
+    '<button class="btn ico" id="b-edit" title="Editar">✎ <span class="txt">Editar</span></button>' +
+    '<button class="btn ico" id="b-imp" title="Imprimir">🖨 <span class="txt">Imprimir</span></button></div>' +
+    (r.estado === 'Por revisar' ? '<div class="aviso no-imp"><span>⚠ <b>Pendiente de revisar.</b> ' + esc(r.motivo_revision || '') + '</span><button class="btn" id="b-ok">Marcar como revisada</button></div>' : '') +
+    '<div class="cab"><div class="galeria" id="gal"></div><div class="info"><h1>' + esc(r.titulo) + '</h1>' +
+    (ruta.length ? '<div class="chips">' + ruta.map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + '</div>' : '') +
+    '<ul class="datos">' +
+    (r.raciones ? '<li><small>Raciones</small><div class="raciones no-imp-btn"><button id="r-menos" aria-label="Menos">−</button><b id="r-n">' + n + '</b><button id="r-mas" aria-label="Más">+</button></div></li>' : '') +
+    (r.t_prep ? '<li><small>Preparación</small>' + fmtMin(r.t_prep) + '</li>' : '') + (r.t_coc ? '<li><small>Cocción</small>' + fmtMin(r.t_coc) + '</li>' : '') +
+    (r.t_total && r.t_prep && r.t_coc ? '<li><small>Total</small>' + fmtMin(r.t_total) + '</li>' : '') + (r.dificultad ? '<li><small>Dificultad</small>' + esc(r.dificultad) + '</li>' : '') +
+    (r.fuente ? '<li><small>Fuente</small>' + esc(r.fuente) + '</li>' : '') + (r.ultima_cocinada ? '<li><small>Última vez</small>' + fmtIso(r.ultima_cocinada) + '</li>' : '') + '</ul>' +
+    (r.etiquetas.length ? '<div class="chips">' + r.etiquetas.map((x) => '<span class="chip">#' + esc(x) + '</span>').join('') + '</div>' : '') +
+    '</div></div>' +
+    '<div class="cols"><section><h2>Ingredientes</h2><div id="ings"></div></section><section><h2>Preparación</h2>' +
+    (r.pasos.length ? '<ol class="pasos">' + r.pasos.map((p) => '<li>' + esc(p) + '</li>').join('') + '</ol>' : '<p class="vacio-txt">Sin pasos.</p>') + '</section></div>' +
+    (r.notas_ia ? '<div class="nota-ia"><b>Nota de la receta:</b> ' + esc(r.notas_ia) + '</div>' : '') +
+    '<div class="notas"><div><h3>Mis notas</h3><textarea id="n-per" placeholder="Cómo te ha salido, trucos, para quién…">' + esc(r.notas_personales) + '</textarea></div>' +
+    '<div><h3>Qué cambiaría</h3><textarea id="n-cam" placeholder="Menos sal, más tiempo de horno…">' + esc(r.cambios_que_haria) + '</textarea></div></div></article>';
+
+  const pintaIng = () => { $('#ings').innerHTML = ingredientesHtml(r, n); const e = $('#r-n'); if (e) e.textContent = n; };
+  pintaIng();
+  const rm = $('#r-menos'); if (rm) { rm.onclick = () => { n = Math.max(1, n - 1); S.p.n = n; pintaIng(); }; $('#r-mas').onclick = () => { n += 1; S.p.n = n; pintaIng(); }; }
+
+  // galería
+  const gal = $('#gal');
+  if (r.fotos.length) {
+    gal.innerHTML = '<img class="principal" id="g-main" alt="" data-i="0" src="' + fotoUrl(r.fotos[0], 1000) + '">' +
+      (r.fotos.length > 1 ? '<div class="minis">' + r.fotos.map((f, i) => '<img data-i="' + i + '" alt="" class="' + (i ? '' : 'act') + '" src="' + fotoUrl(f, 200) + '">').join('') + '</div>' : '');
+    $$('.minis img', gal).forEach((m) => { m.onclick = () => { $('#g-main').src = fotoUrl(r.fotos[+m.dataset.i], 1000); $('#g-main').dataset.i = m.dataset.i; $$('.minis img', gal).forEach((x) => x.classList.toggle('act', x === m)); }; });
+    $('#g-main').onclick = () => lightbox(r.fotos, +$('#g-main').dataset.i);
+  } else gal.innerHTML = '<div class="hueco">🍲</div>';
+
+  $('#atras').onclick = () => (S.pila.length ? volver() : irNav('inicio'));
+  $$('#est button').forEach((b) => { b.onclick = async () => { try { await guardar(id, { valoracion: +b.dataset.v === r.valoracion ? 0 : +b.dataset.v }); vReceta(); } catch (e) { /* ya avisado */ } }; });
+  $('#b-fav').onclick = async () => { await guardar(id, { favorita: !r.favorita }); vReceta(); };
+  $('#b-quiero').onclick = async () => { await guardar(id, { quiero_hacer: !r.quiero_hacer }); vReceta(); };
+  $('#b-coc').onclick = async () => { try { const x = await srv('api_marcarCocinada', id); S.cache[id] = x; sincIndice(x); aviso('Anotado: cocinada hoy'); vReceta(); } catch (e) { aviso(e.message, true); } };
+  $('#b-edit').onclick = () => ir('editar', { id });
+  $('#b-imp').onclick = () => { try { window.print(); } catch (e) { aviso('Pulsa Ctrl+P para imprimir', true); } };
+  const ok = $('#b-ok'); if (ok) ok.onclick = async () => { await guardar(id, { estado: 'Publicada' }, 'Marcada como revisada'); vReceta(); };
+  ['n-per', 'n-cam'].forEach((k) => {
+    $('#' + k).addEventListener('blur', async () => {
+      const campo = k === 'n-per' ? 'notas_personales' : 'cambios_que_haria';
+      const v = $('#' + k).value;
+      if (v !== (S.cache[id][campo] || '')) { try { await guardar(id, { [campo]: v }, 'Nota guardada'); } catch (e) { /* ya avisado */ } }
+    });
+  });
+}
+async function lightbox(fotos, i) {
+  const id = fotos[i];
+  await dialogo('<img id="lb-img" alt="" src="' + fotoUrl(id, 2000) + '"><div class="fin"><span>' + (fotos.length > 1 ? (i + 1) + ' / ' + fotos.length : '') + '</span>' +
+    '<span>' + (fotos.length > 1 ? '<button class="btn" id="lb-prev">←</button> <button class="btn" id="lb-next">→</button> ' : '') +
+    '<a href="https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view" target="_blank" rel="noopener">Abrir original</a> <form method="dialog" style="display:inline"><button class="btn">Cerrar</button></form></span></div>', 'foto-grande');
+}
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('#lb-prev,#lb-next');
+  if (!p) return;
+  const el = $('#lb-img'), d = $('#dlg');
+  const m = el.src.match(/id=([^&]+)/); if (!m) return;
+  const fotos = (S.cache[S.p.id] || {}).fotos || []; const cur = fotos.indexOf(decodeURIComponent(m[1]));
+  const nuevo = (cur + (p.id === 'lb-next' ? 1 : -1) + fotos.length) % fotos.length;
+  d.close(); lightbox(fotos, nuevo);
+});
+
+/* ============================================================ vista: editar */
+function vEditar() {
+  const id = S.p.id, r = S.cache[id];
+  if (!r) { ir('receta', { id }, true); return; }
+  const cats = aplanarCats().filter((c) => c.id !== 'sin-clasificar');
+  app.innerHTML = '<div class="cabecera"><h1>Editar receta</h1></div><form class="form" id="form" autocomplete="off">' +
+    '<div class="campo"><label class="t">Título</label><input id="e-titulo" value="' + esc(r.titulo) + '" required></div>' +
+    '<div class="dos"><div class="campo"><label class="t">Raciones</label><input id="e-rac" type="number" min="0" value="' + esc(r.raciones) + '"></div>' +
+    '<div class="campo"><label class="t">Preparación (min)</label><input id="e-prep" type="number" min="0" value="' + esc(r.t_prep) + '"></div>' +
+    '<div class="campo"><label class="t">Cocción (min)</label><input id="e-coc" type="number" min="0" value="' + esc(r.t_coc) + '"></div>' +
+    '<div class="campo"><label class="t">Dificultad</label><select id="e-dif"><option value="">—</option><option>Fácil</option><option>Media</option><option>Difícil</option></select></div></div>' +
+    '<div class="campo"><label class="t">Categorías</label><div class="cats-sel">' + cats.map((c) => '<label style="padding-left:' + c.n * 18 + 'px"><input type="checkbox" class="e-cat" value="' + esc(c.id) + '"' + (r.categoria_ids.includes(c.id) ? ' checked' : '') + '> ' + esc(c.nombre) + '</label>').join('') + '</div></div>' +
+    '<div class="dos"><div class="campo"><label class="t">Etiquetas</label><input id="e-tags" value="' + esc(r.etiquetas.join(', ')) + '" placeholder="navidad, rápida"></div>' +
+    '<div class="campo"><label class="t">Fuente</label><input id="e-fuente" value="' + esc(r.fuente) + '" placeholder="Libro, página, autor…"></div></div>' +
+    '<div class="campo"><label class="t">Ingredientes</label><textarea id="e-ing" rows="10"></textarea><small>Uno por línea, por ejemplo «200 g harina» o «2 dientes de ajo». Una línea que empiece por # crea una sección («# Para la masa»).</small></div>' +
+    '<div class="campo"><label class="t">Pasos</label><textarea id="e-pasos" rows="10"></textarea><small>Un paso por línea.</small></div>' +
+    (r.estado === 'Por revisar' ? '<label><input type="checkbox" id="e-rev" checked> Marcar como revisada al guardar</label>' : '') +
+    '<div class="barra-form"><button class="btn prim" id="e-guardar">Guardar cambios</button><button type="button" class="btn" id="e-cancelar">Cancelar</button><span style="flex:1"></span><button type="button" class="btn peligro" id="e-borrar">🗑 Mover a la papelera</button></div></form>';
+  $('#e-dif').value = r.dificultad || '';
+  $('#e-ing').value = ingredientesALineas(r.ingredientes);
+  $('#e-pasos').value = r.pasos.join('\n');
+  $('#e-cancelar').onclick = () => { S.vista = 'receta'; S.p = { id }; pintar(); };
+  $('#form').onsubmit = async (e) => {
+    e.preventDefault();
+    const cambios = {
+      titulo: $('#e-titulo').value, raciones: $('#e-rac').value, t_prep: $('#e-prep').value, t_coc: $('#e-coc').value, dificultad: $('#e-dif').value,
+      categoria_ids: $$('.e-cat').filter((c) => c.checked).map((c) => c.value), etiquetas: $('#e-tags').value, fuente: $('#e-fuente').value,
+      ingredientes_texto: $('#e-ing').value, pasos_texto: $('#e-pasos').value
+    };
+    if ($('#e-rev') && $('#e-rev').checked) cambios.estado = 'Publicada';
+    $('#e-guardar').disabled = true;
+    try { await guardar(id, cambios, 'Receta guardada'); S.vista = 'receta'; S.p = { id }; pintar(); } catch (er) { $('#e-guardar').disabled = false; }
+  };
+  $('#e-borrar').onclick = async () => {
+    if (!(await confirmar('¿Mover «' + r.titulo + '» a la papelera? Se quita del recetario pero sigue en el Sheet (columna estado = Papelera).', 'Mover a la papelera', true))) return;
+    try { await srv('api_guardarReceta', id, { estado: 'Papelera' }); S.idx = S.idx.filter((x) => x.id !== id); delete S.cache[id]; prepararIndice(); aviso('Movida a la papelera'); S.pila = []; irNav('inicio'); } catch (er) { aviso(er.message, true); }
+  };
+}
+/* mismas reglas que el servidor para pasar de estructura a líneas de texto */
+function ingredientesALineas(lista) {
+  const out = []; let sec = '';
+  (lista || []).forEach((i) => {
+    const s = i.seccion || '';
+    if (s !== sec) { out.push(s ? '# ' + s : '#'); sec = s; }
+    const cant = i.cantidad_texto || (i.cantidad_num != null ? String(i.cantidad_num).replace('.', ',') : '');
+    out.push([cant, i.unidad, i.nombre].filter((x) => x && String(x).trim()).join(' ') + (i.nota ? ' (' + i.nota + ')' : ''));
+  });
+  return out.join('\n');
+}
+
+/* ============================================================ arranque */
+document.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG' && e.target.hasAttribute('data-quitar')) e.target.remove(); }, true);
+app.addEventListener('click', (e) => {
+  const t = e.target.closest('.tarjeta');
+  if (t) abrirReceta(t.dataset.id);
+  if (e.target.id === 'reintentar') cargar();
+  if (e.target.id === 'atras') volver();
+});
+app.addEventListener('keydown', (e) => { const t = e.target.closest && e.target.closest('.tarjeta'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirReceta(t.dataset.id); } });
+$('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) irNav(b.dataset.v); });
+$('#marca').onclick = () => irNav('inicio');
+$('#b-recargar').onclick = async () => { if (await cargar(true)) { aviso('Recetario actualizado'); pintar(); } };
+$('#b-vista').onclick = () => { S.modo = S.modo === 'rejilla' ? 'lista' : 'rejilla'; try { localStorage.setItem('recetario-modo', S.modo); } catch (e) { /* sin almacenamiento */ } pintar(); };
+function aplicarTema(t) { document.documentElement.dataset.tema = t; $('#b-tema').textContent = t === 'oscuro' ? '☀' : '🌙'; }
+$('#b-tema').onclick = () => { const t = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro'; aplicarTema(t); try { localStorage.setItem('recetario-tema', t); } catch (e) { /* sin almacenamiento */ } };
+
+async function cargar(silencioso) {
+  if (!silencioso) app.innerHTML = '<p class="cargando">Cargando tu recetario…</p>';
+  try {
+    const d = await srv('api_cargar');
+    S.idx = d.indice; S.cats = d.categorias; S.usuario = d.usuario; S.cargadoEn = Date.now();
+    S.cache = {}; prepararIndice();
+    if (!silencioso) pintar();
+    return true;
+  } catch (e) {
+    if (!silencioso) app.innerHTML = errorHtml(e.message); else aviso(e.message, true);
+    return false;
+  }
+}
+document.addEventListener('visibilitychange', async () => {
+  // al volver a la pestaña tras un rato, trae las recetas nuevas sin molestar si estás editando
+  if (document.visibilityState === 'visible' && Date.now() - S.cargadoEn > 120000 && !['editar', 'receta'].includes(S.vista)) { if (await cargar(true)) pintar(); }
+});
+
+(function init() {
+  let tema = null, modo = null;
+  try { tema = localStorage.getItem('recetario-tema'); modo = localStorage.getItem('recetario-modo'); } catch (e) { /* sin almacenamiento */ }
+  aplicarTema(tema || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'));
+  if (modo === 'lista') S.modo = 'lista';
+  pintarNav();
+  cargar();
+})();
+</script>
+</body>
+</html>
