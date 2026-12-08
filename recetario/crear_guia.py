@@ -298,6 +298,8 @@ th{font-size:.8rem;text-transform:uppercase;color:var(--suave)}
 <li>Con la cuenta de papá, entra en <a href="https://drive.google.com" target="_blank" rel="noopener">drive.google.com</a>.</li>
 <li>En «Mi unidad» hay una carpeta nueva llamada <b>Recetario</b>. Haz clic derecho sobre ella → <span class="btxt">Compartir</span>.</li>
 <li>Escribe el <b>correo de Gmail del hijo</b>, elige el permiso <b>«Editor»</b> y pulsa <span class="btxt">Enviar</span>.</li>
+<li><b>Importante, repítelo con la hoja:</b> abre la carpeta Recetario, haz clic derecho sobre <b>«Recetario - base de datos»</b> → <span class="btxt">Compartir</span> → escribe el mismo correo → <b>Editor</b> → <span class="btxt">Enviar</span>. (Compartir la carpeta a veces no basta y sale «No tienes permiso».)</li>
+<li>Comprueba que el correo está <b>exactamente igual</b> que el de la cuenta con la que el hijo abrirá la web (círculo de arriba a la derecha en Google).</li>
 </ol>
 <div class="ver"><b>Qué deberías ver</b>Dentro de la carpeta Recetario: <i>ENTRADA - suelta aquí las fotos</i>, <i>Fotos de recetas</i>, <i>Errores</i>, <i>Duplicadas</i> y la hoja <i>Recetario - base de datos</i>.</div>
 <div class="hecho-fila"><label><input type="checkbox"> Hecho</label></div>
