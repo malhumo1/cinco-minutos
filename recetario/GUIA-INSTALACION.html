@@ -205,9 +205,10 @@ th{font-size:.8rem;text-transform:uppercase;color:var(--suave)}
 <li>Baja hasta <b>«Propiedades de la secuencia de comandos»</b> y pulsa <span class="btxt">Añadir propiedad de la secuencia de comandos</span>.</li>
 <li>En el campo <b>«Propiedad»</b> escribe exactamente (en mayúsculas, con las barras bajas): <code>GEMINI_API_KEY</code></li>
 <li>En el campo <b>«Valor»</b> pega la clave (<kbd>Ctrl</kbd>+<kbd>V</kbd>). Sin espacios antes ni después.</li>
+<li>Pulsa otra vez <span class="btxt">Añadir propiedad de la secuencia de comandos</span> y crea una segunda: en «Propiedad» escribe <code>COMPARTIR_CON</code> y en «Valor» el <b>correo de Gmail del hijo</b> (con la @gmail.com). Así el programa le da acceso solo.</li>
 <li>Pulsa <span class="btxt">Guardar propiedades de la secuencia de comandos</span>.</li>
 </ol>
-<div class="ver"><b>Qué deberías ver</b>Una fila con <code>GEMINI_API_KEY</code> y, al lado, la clave (puede verse oculta con puntitos).</div>
+<div class="ver"><b>Qué deberías ver</b>Dos filas: <code>GEMINI_API_KEY</code> (con la clave, quizá oculta con puntitos) y <code>COMPARTIR_CON</code> (con el correo del hijo).</div>
 <div class="hecho-fila"><label><input type="checkbox"> Hecho</label></div>
 </div></div>
 
@@ -276,11 +277,12 @@ th{font-size:.8rem;text-transform:uppercase;color:var(--suave)}
 <div class="cuerpo">
 <ol>
 <li>Con la cuenta de papá, entra en <a href="https://drive.google.com" target="_blank" rel="noopener">drive.google.com</a>.</li>
-<li>En «Mi unidad» hay una carpeta nueva llamada <b>Recetario</b>. Haz clic derecho sobre ella → <span class="btxt">Compartir</span>.</li>
+<li>En «Mi unidad» hay <b>dos cosas llamadas «Recetario»</b>: una <b>carpeta</b> (icono de carpeta) y el <b>proyecto de Apps Script</b> (icono azul con &lt;/&gt;). <b>Comparte solo la CARPETA</b>, nunca el proyecto de Apps Script (dentro está la clave de Gemini). Haz clic derecho sobre la carpeta → <span class="btxt">Compartir</span>.</li>
 <li>Escribe el <b>correo de Gmail del hijo</b>, elige el permiso <b>«Editor»</b> y pulsa <span class="btxt">Enviar</span>.</li>
 <li><b>Importante, repítelo con la hoja:</b> abre la carpeta Recetario, haz clic derecho sobre <b>«Recetario - base de datos»</b> → <span class="btxt">Compartir</span> → escribe el mismo correo → <b>Editor</b> → <span class="btxt">Enviar</span>. (Compartir la carpeta a veces no basta y sale «No tienes permiso».)</li>
 <li>Comprueba que el correo está <b>exactamente igual</b> que el de la cuenta con la que el hijo abrirá la web (círculo de arriba a la derecha en Google).</li>
 </ol>
+<div class="nada"><b>Atajo si ya pusiste COMPARTIR_CON (paso 8)</b>Si instalaste con esa propiedad, el programa ya lo compartió solo. Si no (o si el hijo sigue sin acceso): en Apps Script añade <code>COMPARTIR_CON</code>, abre <code>Código.gs</code>, elige la función <code>compartir</code> en el desplegable y pulsa ▶ Ejecutar. Después, en el Registro de ejecución debe poner «Compartido con…».</div>
 <div class="ver"><b>Qué deberías ver</b>Dentro de la carpeta Recetario: <i>ENTRADA - suelta aquí las fotos</i>, <i>Fotos de recetas</i>, <i>Errores</i>, <i>Duplicadas</i> y la hoja <i>Recetario - base de datos</i>.</div>
 <div class="hecho-fila"><label><input type="checkbox"> Hecho</label></div>
 </div></div>
