@@ -167,6 +167,22 @@ test('error 500 persistente: 3 ejecuciones y la foto se aparta a Errores sin blo
   assert.match(e.archivosEn('ERRORES_ID')[0].desc, /Falló 3 veces/);
 });
 
+test('Gemini saturado (503): espera, no cuenta intentos, no gasta cuota y se recupera solo', () => {
+  const e = nuevo();
+  e.subirFoto('IMG_001.jpg', 'uno', 10);
+  e.estado.gemini = () => ({ codigo: 503, cuerpo: { error: { message: 'high demand' } } });
+  for (let i = 0; i < 6; i++) e.run('procesarEntrada()');
+  assert.equal(e.archivosEn('ENTRADA_ID').length, 1, 'la foto sigue en ENTRADA');
+  assert.equal(e.archivosEn('ERRORES_ID').length, 0, 'nunca va a Errores por esto');
+  assert.equal(e.archivosEn('ENTRADA_ID')[0].desc, '', 'sin intentos anotados');
+  assert.equal(e.run('usadasHoy_()'), 0, 'las peticiones fallidas no gastan cuota diaria');
+  assert.ok(e.registro().some((r) => r.nivel === 'WARN' && /saturado/.test(r.mensaje)));
+  e.estado.gemini = () => e.respuestaOk([RECETA_BASE]);
+  e.run('procesarEntrada()');
+  assert.equal(e.filasRecetas().length, 1, 'cuando Gemini vuelve, se procesa');
+  assert.equal(e.archivosEn('ENTRADA_ID').length, 0);
+});
+
 test('clave o modelo incorrectos (403): se detiene y NO cuenta intentos contra las fotos', () => {
   const e = nuevo();
   e.subirFoto('IMG_001.jpg', 'uno', 10);

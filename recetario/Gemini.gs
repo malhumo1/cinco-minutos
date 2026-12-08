@@ -25,6 +25,10 @@ function contarPeticion_() {
   setProp_('CUOTA_USADAS', usadasHoy_() + 1);
 }
 
+function devolverPeticion_() {
+  if (prop_('CUOTA_DIA') === diaCuota_()) setProp_('CUOTA_USADAS', Math.max(0, usadasHoy_() - 1));
+}
+
 function agotarCuotaHoy_() {
   setProp_('CUOTA_DIA', diaCuota_());
   setProp_('CUOTA_USADAS', ajuste_('LIMITE_DIARIO'));
@@ -147,7 +151,7 @@ function textoDeRespuesta_(cuerpo) {
 
 /**
  * Envía el prompt y las imágenes. Devuelve el texto (JSON) de la respuesta.
- * Errores con e.tipo: 'cuota' (parar y reintentar luego), 'config' (clave/modelo mal: parar),
+ * Errores con e.tipo: 'cuota' y 'temporal' (parar y reintentar luego, sin culpar a las fotos), 'config' (clave/modelo mal: parar),
  * 'gemini' o 'formato' (fallo de este lote: reintentar y, si persiste, a Errores).
  */
 function generarContenido_(modelo, partes, esquema) {
@@ -170,7 +174,7 @@ function generarContenido_(modelo, partes, esquema) {
     })
   };
 
-  for (let intento = 1; intento <= 2; intento++) {
+  for (let intento = 1; intento <= 3; intento++) {
     const r = UrlFetchApp.fetch(url, opciones);
     const codigo = r.getResponseCode();
     const cuerpo = r.getContentText();
@@ -183,6 +187,12 @@ function generarContenido_(modelo, partes, esquema) {
       }
       if (intento === 1) { Utilities.sleep(30000); continue; }
       throw crearError_('cuota', 'Límite por minuto de Gemini. Se reintentará en la siguiente ejecución.');
+    }
+    // 502/503/504 = Gemini saturado o caído un rato: no es culpa de la foto. Se espera y, si sigue,
+    // se devuelve un error 'temporal' (se para la tanda y se reintenta luego sin gastar intentos).
+    if (codigo === 502 || codigo === 503 || codigo === 504) {
+      if (intento < 3) { Utilities.sleep(intento === 1 ? 8000 : 20000); continue; }
+      throw crearError_('temporal', 'Gemini saturado (' + codigo + '). Se reintentará solo en la siguiente ejecución.');
     }
     if (codigo >= 500 && intento === 1) { Utilities.sleep(8000); continue; }
     if (codigo === 401 || codigo === 403 || codigo === 404 || (codigo === 400 && /API key/i.test(cuerpo))) {

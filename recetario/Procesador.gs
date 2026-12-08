@@ -111,6 +111,7 @@ function procesarEntrada_() {
       procesarGrupo_(grupo, ctx);
     } catch (e) {
       if (e.tipo === 'cuota') { registrar_('INFO', e.message); break; }
+      if (e.tipo === 'temporal') { devolverPeticion_(); registrar_('WARN', e.message); break; }
       if (e.tipo === 'config') { registrar_('ERROR', 'Configuración: ' + e.message); break; }
       registrar_('ERROR', 'Lote fallido (' + grupo.map(function (f) { return f.nombre; }).join(', ') + '): ' + e.message, e.stack);
       anotarFallo_(grupo, c, e);
